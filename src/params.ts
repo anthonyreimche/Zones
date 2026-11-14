@@ -1,0 +1,75 @@
+// The param-bag contract: the zone system's params under the stage's
+// qualified keys, beside the lines commit_params derives from them, which are
+// what the shader reads. `active` is 0 while no interior border holds a
+// marker, which lets the renderer leave the stage out of the program.
+//
+// The derived values are never read back; every writer goes through
+// bagPatch, so presets, copy and paste and masks carry lines that match the
+// markers beside them. A value of the wrong type or out of range reads as its
+// default, key by key, as the GPU binds it.
+
+import {
+  DEFAULT_PARAMS,
+  MAX_SIZE,
+  MAX_ZONES,
+  MIN_SIZE,
+  NO_MARKER,
+  ZONE_SLOTS,
+  isIdle,
+  mapping,
+  type Params,
+} from "./model";
+
+export const EXT_ID = "zones";
+export const STAGE_ID = `${EXT_ID}.lab`;
+
+export const PARAM_KEYS = ["size", "zones", "active", "rzscale", "zoneMap"] as const;
+export type ParamKey = (typeof PARAM_KEYS)[number];
+
+export const qualified = (key: ParamKey): string => `${STAGE_ID}.${key}`;
+
+type BagValue = number | number[];
+
+/** The vec4 rows the params' zone[] takes, padded with NO_MARKER. Uniforms
+ *  are budgeted by the row, and every mask using the stage adds a copy, so
+ *  the arrays are packed four floats a row rather than one. */
+export const ZONE_ROWS = Math.ceil(ZONE_SLOTS / 4);
+/** The vec4 rows of the zone lines: two zones' (scale, offset) a row. */
+export const MAP_ROWS = Math.ceil(MAX_ZONES / 2);
+
+/** Each zone's (scale, offset); past the last zone the identity line, which
+ *  the shader never reaches. */
+export function zoneMapArray(p: Params): number[] {
+  const m = mapping(p);
+  return Array.from({ length: 2 * MAP_ROWS }, (_, k) => (k < m.scale.length ? [m.scale[k], m.offset[k]] : [1, 0])).flat();
+}
+
+const zoneArray = (p: Params): number[] =>
+  Array.from({ length: 4 * ZONE_ROWS }, (_, k) => (k < ZONE_SLOTS ? p.zones[k] : NO_MARKER));
+
+export function bagPatch(p: Params): Record<string, BagValue> {
+  return {
+    [qualified("size")]: p.size,
+    [qualified("zones")]: zoneArray(p),
+    [qualified("active")]: isIdle(p) ? 0 : 1,
+    [qualified("rzscale")]: mapping(p).rzscale,
+    [qualified("zoneMap")]: zoneMapArray(p),
+  };
+}
+
+const isMarker = (v: unknown): v is number => v === NO_MARKER || (typeof v === "number" && v >= 0 && v <= 1);
+
+function readSize(v: unknown): number {
+  return typeof v === "number" && Number.isInteger(v) && v >= MIN_SIZE && v <= MAX_SIZE ? v : DEFAULT_PARAMS.size;
+}
+
+function readZones(v: unknown): number[] {
+  return Array.isArray(v) && v.length === 4 * ZONE_ROWS && v.every(isMarker) ? v.slice(0, ZONE_SLOTS) : [...DEFAULT_PARAMS.zones];
+}
+
+/** `bag` is the host's untyped per-photo bag (any extension writes to it). */
+export function readParams(bag: Readonly<Record<string, unknown>>): Params {
+  return { size: readSize(bag[qualified("size")]), zones: readZones(bag[qualified("zones")]) };
+}
+
+export const resetPatch = (): Record<string, BagValue> => bagPatch(DEFAULT_PARAMS);
