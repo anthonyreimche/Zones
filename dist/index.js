@@ -664,6 +664,7 @@ function Ve(e) {
 			direction: "right",
 			width: 268
 		},
+		modules: ["develop"],
 		onReset: Be,
 		mask: {
 			component: X,

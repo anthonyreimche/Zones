@@ -1,7 +1,7 @@
 {
   "id": "zones",
   "name": "Zones",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The zone system: lightness split into zones whose borders you move, each zone's tones remapped in a straight line onto its new range, with a posterized preview of the zones.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",

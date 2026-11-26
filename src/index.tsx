@@ -33,6 +33,7 @@ export function activate(host: SafelightAPI): void {
     title: "Zones",
     component: ZonesPanel,
     defaultDock: { module: "develop", direction: "right", width: 268 },
+    modules: ["develop"],
     onReset: reset,
     mask: { component: ZonesPanel, owns: PARAM_KEYS.map(qualified) },
   });

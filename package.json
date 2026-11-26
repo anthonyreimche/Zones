@@ -1,7 +1,7 @@
 {
   "name": "safelight-zones",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zones extension for Safelight: a port of the zone system, a lightness remap by zones in Lab.",
   "type": "module",
   "scripts": {

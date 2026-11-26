@@ -57,9 +57,9 @@ describe("activate", () => {
 });
 
 describe("the manifest", () => {
-  it("is version 1.0.0 in both files, GPL-3.0-or-later, from its own repository", () => {
-    expect(manifest.version).toBe("1.0.0");
-    expect(pkg.version).toBe("1.0.0");
+  it("is version 1.0.1 in both files, GPL-3.0-or-later, from its own repository", () => {
+    expect(manifest.version).toBe("1.0.1");
+    expect(pkg.version).toBe("1.0.1");
     expect(manifest.license).toBe("GPL-3.0-or-later");
     expect(pkg.license).toBe("GPL-3.0-or-later");
     expect(manifest.repository).toBe("anthonyreimche/Zones");
