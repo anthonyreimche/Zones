@@ -5,7 +5,7 @@
 // write the bag live and commit on release.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { activate } from "../src/index";
 import { DEFAULT_PARAMS, NO_MARKER, zoneMap, type Params } from "../src/model";
 import { ZonesPanel } from "../src/Panel";
@@ -13,7 +13,7 @@ import { bagPatch, readParams, resetPatch } from "../src/params";
 import { React } from "../src/rt";
 import type { FloatFrame } from "../src/safelight";
 import { BAR_HEIGHT, BAR_INSET, BAR_WIDTH, REFERENCE_SPLIT } from "../src/ZoneBar";
-import { fakeApi } from "./support/fake-api";
+import { RESOLVED, fakeApi } from "./support/fake-api";
 
 const INNER_W = BAR_WIDTH - 2 * BAR_INSET;
 const INNER_H = BAR_HEIGHT - 2 * BAR_INSET;
@@ -57,7 +57,42 @@ function setup(initial: Params = DEFAULT_PARAMS, mask: string | null = null) {
 
 const flush = () => act(() => new Promise((r) => setTimeout(r, 200)));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+/** The colours the bar's canvas was handed, in order, from a 2D context that
+ *  only records; the preview's canvas gets none, as jsdom gives it. */
+function recordBar() {
+  const styles: string[] = [];
+  const fullRects: number[] = [];
+  const ctx = new Proxy(
+    {},
+    {
+      get: (_obj, key) =>
+        key === "fillRect"
+          ? (x: number, y: number, w: number, h: number) => {
+              if (x === 0 && y === 0 && h === BAR_HEIGHT && w >= BAR_WIDTH) fullRects.push(w);
+            }
+          : () => undefined,
+      set: (_obj, key, value: unknown) => {
+        if ((key === "fillStyle" || key === "strokeStyle") && typeof value === "string") styles.push(value);
+        return true;
+      },
+    },
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
+    return this.getAttribute("aria-label") === "Lightness zones" ? (ctx as CanvasRenderingContext2D) : null;
+  } as unknown as HTMLCanvasElement["getContext"]);
+  return { styles, fullRects };
+}
+
+const zoneGreys = (size: number) =>
+  Array.from({ length: size - 1 }, (_, i) => {
+    const c = Math.round((255 * i) / (size - 2));
+    return `rgb(${c}, ${c}, ${c})`;
+  });
 
 describe("the zone bar", () => {
   it("places a marker on a border and drags it, as one step", () => {
@@ -118,6 +153,7 @@ describe("the zone bar", () => {
 
   it("nudges and removes the grabbed border from the keyboard", () => {
     const { rig, bar, at, params } = setup(withMarkers(10, { 4: 0.45 }));
+    rig.setKeyboardEditing(true);
     fireEvent.pointerDown(bar(), { ...at(0.45), button: 0 });
     fireEvent.pointerUp(bar(), at(0.45));
     fireEvent.keyDown(bar(), { key: "ArrowRight" });
@@ -125,6 +161,54 @@ describe("the zone bar", () => {
     fireEvent.keyDown(bar(), { key: "Delete" });
     expect(params().zones[4]).toBe(NO_MARKER);
     expect(rig.commits).toEqual(["Zones move border", "Zones remove border"]);
+  });
+
+  it("claims its keys from core's shortcuts while keyboard canvas editing is on", () => {
+    const { rig, bar } = setup();
+    rig.setKeyboardEditing(true);
+    expect(bar().tabIndex).toBe(0);
+    expect(bar().hasAttribute("data-keyboard-capture")).toBe(true);
+    expect(bar().title).toMatch(/arrow keys/i);
+  });
+
+  it("takes no focus or keys while keyboard canvas editing is off, leaving them to core", () => {
+    const { rig, bar, at, params } = setup(withMarkers(10, { 4: 0.45 }));
+    expect(bar().hasAttribute("tabindex")).toBe(false);
+    expect(bar().hasAttribute("data-keyboard-capture")).toBe(false);
+    expect(bar().title).not.toMatch(/arrow keys/i);
+    fireEvent.pointerDown(bar(), { ...at(0.45), button: 0 });
+    fireEvent.pointerUp(bar(), at(0.45));
+    fireEvent.keyDown(bar(), { key: "ArrowRight" });
+    fireEvent.keyDown(bar(), { key: "Delete" });
+    expect(params().zones[4]).toBe(0.45);
+    expect(rig.commits).toEqual([]);
+  });
+
+  it("reads the pointer through the host's framePoint", () => {
+    const { rig, bar, params } = setup();
+    rig.setFramePoint(() => ({ x: BAR_INSET + 0.56 * INNER_W, y: BAR_INSET + 0.7 * INNER_H }));
+    fireEvent.pointerDown(bar(), { clientX: 0, clientY: 0, pointerId: 1, button: 0 });
+    fireEvent.pointerUp(bar(), { clientX: 0, clientY: 0, pointerId: 1 });
+    expect(params().zones[5]).toBe(Math.fround(5 / 9));
+    expect(rig.commits).toEqual(["Zones place border"]);
+  });
+
+  it("draws its outline and handles in the theme's colours, over the panel's own surface", () => {
+    const drawn = recordBar();
+    setup(withMarkers(10, { 4: 0.45 }));
+    const chrome = new Set(drawn.styles.filter((c) => !zoneGreys(10).includes(c)));
+    expect(chrome).toEqual(new Set([RESOLVED.border, RESOLVED.textMuted]));
+    expect(drawn.fullRects).toEqual([]);
+  });
+
+  it("redraws in the new colours when the theme changes", () => {
+    const drawn = recordBar();
+    const { rig } = setup(withMarkers(10, { 4: 0.45 }));
+    drawn.styles.length = 0;
+    rig.setTheme({ border: "rgb(200, 10, 10)", textMuted: "rgb(10, 10, 200)" });
+    expect(new Set(drawn.styles.filter((c) => !zoneGreys(10).includes(c)))).toEqual(
+      new Set(["rgb(200, 10, 10)", "rgb(10, 10, 200)"]),
+    );
   });
 
   it("says how to use it", () => {
@@ -148,7 +232,31 @@ describe("the Zones slider", () => {
   });
 });
 
+describe("the panel's inset", () => {
+  const stack = (root: HTMLElement) => root.querySelector<HTMLElement>("[data-stack]");
+
+  it("insets its content as the dock's core panels do", () => {
+    const { view } = setup();
+    expect(stack(view.container)?.style.padding).toBe("12px");
+  });
+
+  it("adds no inset in a mask's card, which insets its body already", () => {
+    const { view } = setup(DEFAULT_PARAMS, "mask-1");
+    expect(stack(view.container)?.style.padding).toBe("");
+  });
+});
+
 describe("the preview", () => {
+  it("says it is waiting in the kit's muted small text until the photo has rendered", () => {
+    const rig = fakeApi(bagPatch(DEFAULT_PARAMS));
+    activate(rig.api);
+    render(<ZonesPanel />);
+    const note = screen.getByText(/once the photo has rendered/);
+    expect(note.getAttribute("data-text-tone")).toBe("muted");
+    expect(note.getAttribute("data-text-size")).toBe("sm");
+  });
+
+
   it("renders the photo with this stage idle, as linear floats", async () => {
     const { rig } = setup(withMarkers(10, { 5: 0.7 }));
     await flush();

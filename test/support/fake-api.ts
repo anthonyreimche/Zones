@@ -9,9 +9,11 @@
 // develop store holds the same bag, with what the header's reset and the
 // preview sampler use. `getParams` reads the bag as it is now, as the host's
 // does, which a drag faster than React's renders relies on. A test can open
-// the panel as a mask's (`maskId`) and hand the preview a frame.
+// the panel as a mask's (`maskId`), hand the preview a frame, stand in for
+// the host's framePoint, and change the theme's resolved colours.
 
 import * as React from "react";
+import { act } from "@testing-library/react";
 import { create } from "zustand";
 import type { DevelopSource, SamplerDevelop } from "../../src/capture";
 import { EXT_ID } from "../../src/params";
@@ -22,9 +24,11 @@ import type {
   PanelContribution,
   ParamScope,
   ProcessingStageContribution,
+  ResolvedTokens,
   SafelightAPI,
   SliderProps,
   StackProps,
+  TextProps,
 } from "../../src/safelight";
 
 interface FakeDevelop extends SamplerDevelop {
@@ -36,8 +40,9 @@ interface FakeDevelop extends SamplerDevelop {
  *  thing; the develop store is the part of it the extension reads. */
 type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"> & {
   components: Pick<SafelightAPI["components"], "Slider">;
-  develop: Pick<SafelightAPI["develop"], "useParamScope" | "renderPhotoFloatFrame">;
-  ui: Pick<SafelightAPI["ui"], "Stack" | "tokens">;
+  develop: Pick<SafelightAPI["develop"], "useParamScope" | "renderPhotoFloatFrame" | "framePoint">;
+  ui: Pick<SafelightAPI["ui"], "Stack" | "Text" | "tokens" | "useResolvedTokens">;
+  accessibility: Pick<SafelightAPI["accessibility"], "useKeyboardCanvasEditing">;
   stores: { useDevelopStore: DevelopSource & { getState(): FakeDevelop } };
 };
 
@@ -63,7 +68,15 @@ export interface Rig {
   /** What renderPhotoFloatFrame answers, and what it was asked. */
   setFloatFrame(frame: FloatFrame | null): void;
   floatRenders: FloatRender[];
+  /** Answers framePoint from now on (null: the element's offset, at zoom 1). */
+  setFramePoint(point: FramePoint | null): void;
+  /** Turns Accessibility ▸ Keyboard canvas editing on or off (off at the start). */
+  setKeyboardEditing(on: boolean): void;
+  /** Changes the theme's resolved colours, as a theme switch would. */
+  setTheme(patch: Partial<Record<keyof ResolvedTokens, string>>): void;
 }
+
+export type FramePoint = SafelightAPI["develop"]["framePoint"];
 
 const TOKENS: SafelightAPI["ui"]["tokens"] = {
   surface0: "var(--color-surface-0)",
@@ -88,6 +101,55 @@ const TOKENS: SafelightAPI["ui"]["tokens"] = {
   white: "var(--color-white)",
   fontMono: "var(--font-mono)",
   fontCode: "var(--font-code)",
+  text2xs: "var(--sl-text-2xs)",
+  textXs: "var(--sl-text-xs)",
+  textSm: "var(--sl-text-sm)",
+  headingCase: "var(--sl-heading-case)",
+  headingTracking: "var(--sl-heading-tracking)",
+  shadowMenu: "var(--shadow-menu)",
+  shadowOverlay: "var(--shadow-overlay)",
+  scrim: "var(--color-scrim)",
+  warning: "var(--color-warning)",
+  danger: "var(--color-danger)",
+  rowSelected: "var(--sl-row-selected)",
+};
+
+/** The default theme's tokens as a browser resolves them. */
+export const RESOLVED: ResolvedTokens = {
+  surface0: "rgb(82, 82, 82)",
+  surface1: "rgb(94, 94, 94)",
+  surface2: "rgb(104, 104, 104)",
+  surface3: "rgb(116, 116, 116)",
+  surface4: "rgb(130, 130, 130)",
+  border: "rgb(59, 59, 59)",
+  borderSubtle: "rgb(74, 74, 74)",
+  textPrimary: "rgb(236, 236, 236)",
+  textSecondary: "rgb(208, 208, 208)",
+  textMuted: "rgb(156, 156, 156)",
+  accent: "rgb(214, 64, 52)",
+  accentHover: "rgb(226, 86, 74)",
+  sliderFill: "rgb(168, 168, 168)",
+  rating: "rgb(230, 190, 60)",
+  labelRed: "rgb(220, 70, 70)",
+  labelYellow: "rgb(220, 190, 60)",
+  labelGreen: "rgb(80, 180, 90)",
+  labelBlue: "rgb(70, 130, 220)",
+  labelPurple: "rgb(160, 90, 200)",
+  white: "rgb(255, 255, 255)",
+  fontMono: "monospace",
+  fontCode: "monospace",
+  text2xs: "9px",
+  textXs: "10px",
+  textSm: "11px",
+  headingCase: "uppercase",
+  headingTracking: "0.1em",
+  shadowMenu: "rgba(0, 0, 0, 0.4) 0px 4px 12px 0px",
+  shadowOverlay: "rgba(0, 0, 0, 0.3) 0px 2px 6px 0px",
+  scrim: "rgba(0, 0, 0, 0.5)",
+  warning: "rgb(220, 190, 60)",
+  danger: "rgb(220, 70, 70)",
+  rowSelected: "rgba(214, 64, 52, 0.2)",
+  fontFamily: "sans-serif",
 };
 
 export function fakeApi(initial: Record<string, unknown> = {}): Rig {
@@ -100,7 +162,15 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const sliderProps = new Map<number, SliderProps>();
   let floatFrame: FloatFrame | null = null;
   let maskId: string | null = null;
+  let framePoint: FramePoint | null = null;
   let nextSlider = 0;
+  const theme = create<{ tokens: ResolvedTokens }>()(() => ({ tokens: RESOLVED }));
+  const keyboard = create<{ on: boolean }>()(() => ({ on: false }));
+
+  const offsetPoint: FramePoint = (el, x, y) => {
+    const r = el.getBoundingClientRect();
+    return { x: x - r.left, y: y - r.top };
+  };
 
   const setBag = (patch: Record<string, unknown>) =>
     develop.setState((s) => {
@@ -157,8 +227,16 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
         floatRenders.push({ photoId, options });
         return floatFrame;
       },
+      framePoint: (el, x, y) => (framePoint ?? offsetPoint)(el, x, y),
     },
-    ui: { Stack: (props: StackProps) => React.createElement("div", { style: props.style }, props.children), tokens: TOKENS },
+    ui: {
+      Stack: (props: StackProps) => React.createElement("div", { "data-stack": "", style: props.style }, props.children),
+      Text: (props: TextProps) =>
+        React.createElement("span", { "data-text-tone": props.tone ?? "primary", "data-text-size": props.size ?? "sm" }, props.children),
+      tokens: TOKENS,
+      useResolvedTokens: () => theme((s) => s.tokens),
+    },
+    accessibility: { useKeyboardCanvasEditing: () => keyboard((s) => s.on) },
     stores: { useDevelopStore: develop },
   };
 
@@ -174,6 +252,9 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     setMask: (id) => void (maskId = id),
     setFloatFrame: (frame) => void (floatFrame = frame),
     floatRenders,
+    setFramePoint: (point) => void (framePoint = point),
+    setKeyboardEditing: (on) => act(() => keyboard.setState({ on })),
+    setTheme: (patch) => act(() => theme.setState((s) => ({ tokens: { ...s.tokens, ...patch } }))),
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));

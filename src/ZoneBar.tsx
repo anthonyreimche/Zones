@@ -6,16 +6,18 @@
 // Gestures are the module's: a press grabs the nearest border, placing a
 // marker where it is if it has none, and a drag moves it between its
 // neighbours; right-click removes the nearest marker; the wheel changes the
-// number of zones. Arrow keys nudge the grabbed border and Delete removes
-// it. Drags write the bag live and commit on release, so each gesture is one
-// undo step. Each change starts from the bag the scope holds now, as drags
-// outrun renders.
+// number of zones. With Accessibility > Keyboard canvas editing on, arrow
+// keys nudge the grabbed border and Delete removes it; off, the bar takes no
+// focus or keys and core's shortcuts keep theirs. Drags write the bag live
+// and commit on release, so each gesture is one undo step. Each change starts
+// from the bag the scope holds now, as drags outrun renders.
 
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { dragBorder, handles, hoverZone, nudgeBorder, pressBorder, removeMarker, stepSize } from "./edit";
 import { zoneMap, type Params } from "./model";
 import { bagPatch, readParams } from "./params";
 import { React, api } from "./rt";
+import type { ResolvedTokens } from "./safelight";
 
 /** The bar's starting width in layout pixels, until it is measured. */
 export const BAR_WIDTH = 252;
@@ -32,6 +34,7 @@ const TIP =
   "Scroll to change the number of zones\n" +
   "Click a border to place a marker, then drag it\n" +
   "Right-click a marker to remove it";
+const KEYS_TIP = "Arrow keys nudge the grabbed border, Shift for a bigger step\nDelete removes its marker";
 
 const grey = (v: number) => {
   const c = Math.round(255 * Math.min(1, Math.max(0, v)));
@@ -50,13 +53,13 @@ interface Drag {
   moved: boolean;
 }
 
-function draw(ctx: CanvasRenderingContext2D, width: number, p: Params, pointer: number | null): void {
+/** The bar's chrome sits on the panel's own surface, so it takes the theme's
+ *  colours; the zones' greys are the zones themselves. */
+function draw(ctx: CanvasRenderingContext2D, width: number, p: Params, pointer: number | null, ink: ResolvedTokens): void {
   const w = width - 2 * BAR_INSET;
   const h = BAR_HEIGHT - 2 * BAR_INSET;
   const map = zoneMap(p);
   ctx.clearRect(0, 0, width, BAR_HEIGHT);
-  ctx.fillStyle = grey(0.15);
-  ctx.fillRect(0, 0, width, BAR_HEIGHT);
 
   const s = 1 / (p.size - 2);
   const split = h * REFERENCE_SPLIT;
@@ -66,11 +69,11 @@ function draw(ctx: CanvasRenderingContext2D, width: number, p: Params, pointer: 
     ctx.fillRect(BAR_INSET + w * map[i], BAR_INSET + split, w * (map[i + 1] - map[i]) + 0.5, h - split);
   }
   ctx.lineWidth = 1;
-  ctx.strokeStyle = grey(0.1);
+  ctx.strokeStyle = ink.border;
   ctx.strokeRect(BAR_INSET + 0.5, BAR_INSET + 0.5, w - 1, h - 1);
 
-  ctx.fillStyle = grey(0.6);
-  ctx.strokeStyle = grey(0.6);
+  ctx.fillStyle = ink.textMuted;
+  ctx.strokeStyle = ink.textMuted;
   for (const handle of handles(p, map, pointer, w, HANDLE)) {
     const x = BAR_INSET + w * map[handle.border];
     const base = BAR_HEIGHT - 1;
@@ -88,6 +91,8 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
   const { useEffect, useRef, useState } = React;
   const { params: p, onHover } = props;
   const scope = api.develop.useParamScope();
+  const ink = api.ui.useResolvedTokens();
+  const kbd = api.accessibility.useKeyboardCanvasEditing();
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
   const [width, setWidth] = useState(BAR_WIDTH);
@@ -118,7 +123,7 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    draw(ctx, width, p, pointer);
+    draw(ctx, width, p, pointer, ink);
   });
 
   const live = () => readParams(scopeRef.current.getParams());
@@ -144,13 +149,10 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
-  /** The pointer in the canvas's layout px: the client offset scaled by the
-   *  interface zoom, which getBoundingClientRect includes and layout doesn't. */
   const local = (e: { clientX: number; clientY: number; currentTarget: HTMLCanvasElement }) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    const scale = r.width > 0 ? width / r.width : 1;
-    const px = Math.min(inner, Math.max(0, (e.clientX - r.left) * scale - BAR_INSET));
-    const py = (e.clientY - r.top) * scale - BAR_INSET;
+    const pt = api.develop.framePoint(e.currentTarget, e.clientX, e.clientY);
+    const px = Math.min(inner, Math.max(0, pt.x - BAR_INSET));
+    const py = pt.y - BAR_INSET;
     return { px, x: px / inner, upper: py < (BAR_HEIGHT - 2 * BAR_INSET) * REFERENCE_SPLIT };
   };
 
@@ -198,6 +200,7 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLCanvasElement>) => {
+    if (!kbd) return;
     const border = selectedRef.current;
     const cur = live();
     if (border <= 0 || border >= cur.size - 1) return;
@@ -224,8 +227,10 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
       <canvas
         ref={canvasRef}
         aria-label="Lightness zones"
-        title={TIP}
-        tabIndex={0}
+        title={kbd ? `${TIP}\n${KEYS_TIP}` : TIP}
+        tabIndex={kbd ? 0 : undefined}
+        // Core's window shortcuts (photo stepping, Delete) defer their bare keys to a focused target with it.
+        data-keyboard-capture={kbd ? "" : undefined}
         style={{ display: "block", width: "100%", height: BAR_HEIGHT, touchAction: "none" }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

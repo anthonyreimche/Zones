@@ -46,8 +46,8 @@ export function ZonePreview(props: { params: Params; zone: number; output: boole
 
   if (!source) {
     return (
-      <div style={{ padding: "24px 0", textAlign: "center", fontSize: 11, color: api.ui.tokens.textMuted }}>
-        The zones appear here once the photo has rendered.
+      <div style={{ padding: "24px 0", textAlign: "center" }}>
+        <api.ui.Text tone="muted">The zones appear here once the photo has rendered.</api.ui.Text>
       </div>
     );
   }

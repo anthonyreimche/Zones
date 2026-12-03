@@ -27,8 +27,9 @@ export function ZonesPanel() {
     if (h) setOutput(h.upper);
   };
 
+  // A mask's copy sits in the mask card, which insets its body already.
   return (
-    <Stack gap={6} style={{ padding: 8 }}>
+    <Stack gap={6} style={scope.maskId === null ? { padding: 12 } : undefined}>
       {scope.maskId !== null ? null : <ZonePreview params={p} zone={hover ? hover.zone : -1} output={output} />}
       <ZoneBar params={p} onHover={onHover} />
       <Slider

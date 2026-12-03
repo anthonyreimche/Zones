@@ -23,8 +23,9 @@ A posterized preview shows which parts of the photo sit in which zone.
   - **Scroll** over the bar to change the number of zones (4 to 24 borders).
     Markers keep their place in the count, so going down and back up brings
     them back.
-  - Click the bar and the **arrow keys** nudge the border you last grabbed
-    (Shift for a bigger step); **Delete** removes its marker.
+  - With **Accessibility ▸ Keyboard canvas editing** on, click the bar and the
+    **arrow keys** nudge the border you last grabbed (Shift for a bigger
+    step); **Delete** removes its marker.
   - The first and last borders, black and white, never move.
 - **Zones** sets the number of zone borders, the same as scrolling over the
   bar.
@@ -103,10 +104,11 @@ npm run reference  # rebuild test/reference/vectors.json from the C (needs gcc)
 - On Safelight's real renderer (SwiftShader), the shader matches the model
   to 1.4·10⁻⁵ on ten cases, a mask's copy to 8·10⁻⁶ where the mask covers,
   and an idle edit leaves the frame unchanged bit for bit.
-- Against the original module itself, rendered through `darktable-cli` 5.6.1
-  (which still ships it) on a synthetic chart, eleven cases: largest
-  difference 8.8·10⁻⁵ in linear values (1.3·10⁻³ on a value of 12.8 when the
-  first zone is lifted to 90 %), ΔE2000 at most 0.012.
+- Against the original module itself, rendered by its upstream's
+  command-line renderer (version 5.6.1, which still ships it) on a synthetic
+  chart, eleven cases: largest difference 8.8·10⁻⁵ in linear values
+  (1.3·10⁻³ on a value of 12.8 when the first zone is lifted to 90 %),
+  ΔE2000 at most 0.012.
 - The bar's gestures, the slider, the preview's sampler and the panel are
   unit-tested; the shader reads no texture, which a test pins.
 
