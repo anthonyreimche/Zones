@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, NO_MARKER, zoneMap, type Params } from "../src/model";
-import { dragBorder, handles, hoverZone, nearestBorder, nudgeBorder, pressBorder, removeMarker, setSize, stepSize } from "../src/edit";
+import { dragBorder, grabBorder, hoverZone, nearestBorder, nudgeBorder, placeMarker, removeMarker, setSize, stepSize } from "../src/edit";
 import { VECTORS, paramsOf } from "./support/vectors";
 
 const withMarkers = (size: number, markers: Record<number, number>): Params => {
@@ -21,23 +21,22 @@ describe("the nearest border", () => {
 });
 
 describe("press", () => {
-  it("places a marker where the nearest border is now, and grabs it", () => {
+  it("grabs the nearest border, and places a marker where it is now", () => {
     const p = withMarkers(10, {});
-    const press = pressBorder(p, 0.34);
-    expect(press?.border).toBe(3);
-    expect(press?.params.zones[3]).toBe(Math.fround(3 / 9));
-    expect(press?.changed).toBe(true);
+    expect(grabBorder(p, 0.34)).toBe(3);
+    expect(placeMarker(p, 3).zones[3]).toBe(Math.fround(3 / 9));
   });
 
   it("grabs a placed marker without moving it", () => {
     const p = withMarkers(10, { 3: 0.4 });
-    const press = pressBorder(p, 0.41);
-    expect(press).toEqual({ border: 3, params: p, changed: false });
+    expect(grabBorder(p, 0.41)).toBe(3);
+    expect(placeMarker(p, 3)).toBe(p);
   });
 
   it("does nothing at the end borders, which never move", () => {
-    expect(pressBorder(withMarkers(10, {}), 0.02)).toBeNull();
-    expect(pressBorder(withMarkers(10, {}), 0.98)).toBeNull();
+    expect(grabBorder(withMarkers(10, {}), 0.02)).toBeNull();
+    expect(grabBorder(withMarkers(10, {}), 0.98)).toBeNull();
+    expect(placeMarker(withMarkers(10, {}), 0)).toEqual(withMarkers(10, {}));
   });
 });
 
@@ -92,21 +91,6 @@ describe("the number of zones", () => {
     expect(setSize(p, 13)).toEqual(stepSize(stepSize(stepSize(p, 1), 1), 1));
     expect(setSize(p, 13).zones.slice(10, 13)).toEqual([NO_MARKER, NO_MARKER, NO_MARKER]);
     expect(setSize(p, 2).size).toBe(4);
-  });
-});
-
-describe("handles", () => {
-  const p = withMarkers(10, { 6: 0.75 });
-  const map = zoneMap(p);
-
-  it("shows placed markers and the border nearest the pointer", () => {
-    const shown = handles(p, map, 0.31 * 200, 200, 7);
-    expect(shown.map((h) => h.border)).toEqual([2, 6]);
-  });
-
-  it("fills the one within half a handle's width of the pointer", () => {
-    const shown = handles(p, map, 0.75 * 200 + 2, 200, 7);
-    expect(shown).toEqual([{ border: 6, filled: true }]);
   });
 });
 

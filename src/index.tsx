@@ -19,7 +19,7 @@ let activeHost: SafelightAPI | null = null;
 function reset(): void {
   const dev = api.stores.useDevelopStore.getState();
   dev.setDynParams(resetPatch());
-  void dev.commitEdit("Zones reset");
+  void dev.commitEdit("Zones reset", { detail: "All settings" });
 }
 
 export function activate(host: SafelightAPI): void {

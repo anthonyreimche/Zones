@@ -32,7 +32,7 @@ import {
   SRGB_TO_XYZ_D50,
   XYZ_D50_TO_SRGB,
 } from "./model";
-import { MAP_ROWS, PARAM_KEYS, STAGE_ID, ZONE_ROWS, bagPatch, qualified, type ParamKey } from "./params";
+import { MAP_ROWS, PARAM_KEYS, STAGE_ID, ZONE_ROWS, bagPatch, qualified, readParams, type ParamKey } from "./params";
 
 /** A GLSL float literal at full single precision, always with a decimal point
  *  (GLSL ES never promotes an integer literal to float). */
@@ -112,6 +112,8 @@ const SCALARS: Partial<Record<ParamKey, Scalar>> = {
   rzscale: { glslType: "float", range: { min: 0, max: 1 } },
 };
 
+const DERIVED_KEYS: readonly ParamKey[] = ["active", "rzscale", "zoneMap"];
+
 const LABELS: Record<ParamKey, string> = {
   size: "zones",
   zones: "zone borders",
@@ -125,9 +127,10 @@ function uniforms(): UniformDeclaration[] {
   return PARAM_KEYS.map((key): UniformDeclaration => {
     const value = defaults[qualified(key)];
     const label = LABELS[key];
+    const computed = DERIVED_KEYS.includes(key);
     const scalar = SCALARS[key];
-    if (scalar) return { key, glslType: scalar.glslType, default: value, label, range: scalar.range };
-    return { key, glslType: "vec4", length: key === "zones" ? ZONE_ROWS : MAP_ROWS, default: value, label };
+    if (scalar) return { key, glslType: scalar.glslType, default: value, label, range: scalar.range, ...(computed && { computed }) };
+    return { key, glslType: "vec4", length: key === "zones" ? ZONE_ROWS : MAP_ROWS, default: value, label, ...(computed && { computed }) };
   });
 }
 
@@ -145,6 +148,10 @@ export function zonesStage(): ProcessingStageContribution {
     // A mask's copy runs at the defaults until one of its borders gets a
     // marker, so the gate keeps an untouched mask bit-exact too.
     mask: { maskable: true },
+    computeUniforms: ({ paramBag }) => {
+      const patch = bagPatch(readParams(paramBag));
+      return Object.fromEntries(DERIVED_KEYS.map((key) => [key, patch[qualified(key)]])) as Record<string, number | number[]>;
+    },
     dormantWhen: { active: 0 },
     after: ["tone-levels.levels"],
   };

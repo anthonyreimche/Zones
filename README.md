@@ -23,9 +23,8 @@ A posterized preview shows which parts of the photo sit in which zone.
   - **Scroll** over the bar to change the number of zones (4 to 24 borders).
     Markers keep their place in the count, so going down and back up brings
     them back.
-  - With **Accessibility ▸ Keyboard canvas editing** on, click the bar and the
-    **arrow keys** nudge the border you last grabbed (Shift for a bigger
-    step); **Delete** removes its marker.
+  - Each marker takes the keyboard focus (Tab, or a click): the **arrow
+    keys** nudge it (Shift for a bigger step) and **Delete** removes it.
   - The first and last borders, black and white, never move.
 - **Zones** sets the number of zone borders, the same as scrolling over the
   bar.

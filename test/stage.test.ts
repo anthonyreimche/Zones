@@ -44,6 +44,11 @@ describe("zonesStage", () => {
     for (const u of stage.uniforms) expect(u.default).toEqual(patch[qualified(u.key as (typeof PARAM_KEYS)[number])]);
   });
 
+  it("flags the lines worked out from the borders, so History ignores them", () => {
+    const flagged = stage.uniforms.filter((u) => u.computed).map((u) => u.key);
+    expect(flagged).toEqual(["active", "rzscale", "zoneMap"]);
+  });
+
   it("types the uniforms as the shader reads them, packed four floats a row", () => {
     const types = Object.fromEntries(stage.uniforms.map((u) => [u.key, [u.glslType, u.length]]));
     expect(types).toEqual({
@@ -128,5 +133,23 @@ describe("the shader's arithmetic, transcribed", () => {
     zones[5] = 0.7;
     const p = { size: 8, zones };
     expect(shaderPixel(bagPatch(p), [0.4, 0.4, 0.4])).toEqual(shaderPixel(bagPatch({ ...p, zones: zones.map((v, k) => (k >= 7 ? NO_MARKER : v)) }), [0.4, 0.4, 0.4]));
+  });
+});
+
+describe("computed values for a photo never opened in Develop", () => {
+  it("works the switch, scale and lines out from the size and borders alone", async () => {
+    const zones = [...DEFAULT_PARAMS.zones];
+    zones[1] = 0.5;
+    const p: Params = { ...DEFAULT_PARAMS, zones };
+    const full = bagPatch(p);
+    const paramBag = { [qualified("size")]: full[qualified("size")], [qualified("zones")]: full[qualified("zones")] };
+    const input = { photo: {} as never, paramBag, sourceSize: { width: 1, height: 1 }, readSourceSample: async () => null };
+    expect(await stage.computeUniforms?.(input)).toEqual({
+      active: full[qualified("active")],
+      rzscale: full[qualified("rzscale")],
+      zoneMap: full[qualified("zoneMap")],
+    });
+    expect(full[qualified("active")]).toBe(1);
+    expect(await stage.computeUniforms?.({ ...input, paramBag: {} })).toMatchObject({ active: 0 });
   });
 });

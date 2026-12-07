@@ -57,17 +57,17 @@ describe("activate", () => {
 });
 
 describe("the manifest", () => {
-  it("is version 1.0.2 in both files, GPL-3.0-or-later, from its own repository", () => {
-    expect(manifest.version).toBe("1.0.2");
-    expect(pkg.version).toBe("1.0.2");
+  it("is version 1.1.0 in both files, GPL-3.0-or-later, from its own repository", () => {
+    expect(manifest.version).toBe("1.1.0");
+    expect(pkg.version).toBe("1.1.0");
     expect(manifest.license).toBe("GPL-3.0-or-later");
     expect(pkg.license).toBe("GPL-3.0-or-later");
     expect(manifest.repository).toBe("anthonyreimche/Zones");
     expect(manifest.main).toBe("dist/index.js");
   });
 
-  it("needs Safelight 3.2.9, for the theme's resolved colours", () => {
-    expect(manifest.minAppVersion).toBe("3.2.9");
+  it("needs Safelight 3.2.10, for core's marker strip", () => {
+    expect(manifest.minAppVersion).toBe("3.2.10");
   });
 
   it("names no other program", () => {

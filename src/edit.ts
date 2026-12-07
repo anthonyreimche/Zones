@@ -30,23 +30,19 @@ function withMarker(p: Params, border: number, value: number): Params {
   return { ...p, zones };
 }
 
-export interface Press {
-  border: number;
-  params: Params;
-  /** Whether the press placed a marker. */
-  changed: boolean;
+/** The border a left press at x grabs: the nearest. The end borders never
+ *  move, so a press there grabs nothing (darktable would write one, and a
+ *  later step up in zones then collapses the top zone). */
+export function grabBorder(p: Params, x: number): number | null {
+  const border = nearestBorder(zoneMap(p), p.size, x);
+  return isEnd(p, border) ? null : border;
 }
 
-/** A left press: grabs the nearest border, placing a marker where it is now
- *  if it has none. The end borders never move, so a press there grabs
- *  nothing (darktable would write one, and a later step up in zones then
- *  collapses the top zone). */
-export function pressBorder(p: Params, x: number): Press | null {
-  const map = zoneMap(p);
-  const border = nearestBorder(map, p.size, x);
-  if (isEnd(p, border)) return null;
-  if (p.zones[border] !== NO_MARKER) return { border, params: p, changed: false };
-  return { border, params: withMarker(p, border, map[border]), changed: true };
+/** A grabbed border keeps its marker, or gets one where it is now; the same
+ *  params when it had one already. */
+export function placeMarker(p: Params, border: number): Params {
+  if (isEnd(p, border) || p.zones[border] !== NO_MARKER) return p;
+  return withMarker(p, border, zoneMap(p)[border]);
 }
 
 /** A drag of a grabbed border to x: taken only while x stays strictly
@@ -88,27 +84,6 @@ export function setSize(p: Params, target: number): Params {
   let next = p;
   while (next.size !== goal) next = stepSize(next, Math.sign(goal - next.size));
   return next;
-}
-
-export interface Handle {
-  border: number;
-  filled: boolean;
-}
-
-/** The triangles under the bar: every placed marker and the border whose
- *  reach holds the pointer, filled within half a handle of it. `pointer` and
- *  `width` are in pixels, the pointer null off the bar. */
-export function handles(p: Params, map: readonly number[], pointer: number | null, width: number, handle: number): Handle[] {
-  const out: Handle[] = [];
-  for (let k = 1; k < p.size - 1; k++) {
-    const x = pointer === null ? Number.NaN : pointer / width;
-    const near = x > map[k] - (map[k] - map[k - 1]) / 2 && x < map[k] + (map[k + 1] - map[k]) / 2;
-    if (!near && p.zones[k] === NO_MARKER) continue;
-    const centre = width * map[k];
-    const filled = pointer !== null && centre - handle / 2 < pointer && centre + handle / 2 > pointer;
-    out.push({ border: k, filled });
-  }
-  return out;
 }
 
 /** The zone under the pointer: in the upper band the evenly spaced reference

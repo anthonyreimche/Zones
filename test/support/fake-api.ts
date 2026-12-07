@@ -4,16 +4,17 @@
 //
 // The photo's edit is a param bag in a zustand store, so a panel re-renders
 // when it changes. Reads fall back to the defaults of the registered stages'
-// uniforms, as Safelight's do. Core's Slider is a stub that keeps the props it
-// was last drawn with, so a test can drive a drag and its release. The
+// uniforms, as Safelight's do. Core's Slider and MarkerStrip are stubs that
+// keep the props they were last drawn with, so a test can drive a drag and
+// its release; the MarkerStrip draws the handles it is told to show and hands
+// their keys, a right-click and the wheel to its props as core does. The
 // develop store holds the same bag, with what the header's reset and the
 // preview sampler use. `getParams` reads the bag as it is now, as the host's
 // does, which a drag faster than React's renders relies on. A test can open
 // the panel as a mask's (`maskId`), hand the preview a frame, stand in for
-// the host's framePoint, and change the theme's resolved colours.
+// the host's framePoint.
 
 import * as React from "react";
-import { act } from "@testing-library/react";
 import { create } from "zustand";
 import type { DevelopSource, SamplerDevelop } from "../../src/capture";
 import { EXT_ID } from "../../src/params";
@@ -24,7 +25,7 @@ import type {
   PanelContribution,
   ParamScope,
   ProcessingStageContribution,
-  ResolvedTokens,
+  MarkerStripProps,
   SafelightAPI,
   SliderProps,
   StackProps,
@@ -39,10 +40,9 @@ interface FakeDevelop extends SamplerDevelop {
 /** The members of SafelightAPI this fake implements, typed against the real
  *  thing; the develop store is the part of it the extension reads. */
 type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage"> & {
-  components: Pick<SafelightAPI["components"], "Slider">;
+  components: Pick<SafelightAPI["components"], "Slider" | "MarkerStrip">;
   develop: Pick<SafelightAPI["develop"], "useParamScope" | "renderPhotoFloatFrame" | "framePoint">;
-  ui: Pick<SafelightAPI["ui"], "Stack" | "Text" | "tokens" | "useResolvedTokens">;
-  accessibility: Pick<SafelightAPI["accessibility"], "useKeyboardCanvasEditing">;
+  ui: Pick<SafelightAPI["ui"], "Stack" | "Text" | "tokens">;
   stores: { useDevelopStore: DevelopSource & { getState(): FakeDevelop } };
 };
 
@@ -59,8 +59,12 @@ export interface Rig {
   params(): Readonly<Record<string, unknown>>;
   /** The labels of the undo steps the extension made, in order. */
   commits: string[];
+  /** The one-line details those steps carried, in order. */
+  details: string[];
   /** The latest props of each slider drawn in `root`, in document order. */
   sliders(root: ParentNode): SliderProps[];
+  /** The props the marker strip named `label` last rendered with. */
+  markerStrip(label: string): MarkerStripProps;
   /** The stage ids unregistered, in order. */
   unregistered: string[];
   /** Panels drawn from now on edit this mask's scope (null: the photo's). */
@@ -70,10 +74,6 @@ export interface Rig {
   floatRenders: FloatRender[];
   /** Answers framePoint from now on (null: the element's offset, at zoom 1). */
   setFramePoint(point: FramePoint | null): void;
-  /** Turns Accessibility ▸ Keyboard canvas editing on or off (off at the start). */
-  setKeyboardEditing(on: boolean): void;
-  /** Changes the theme's resolved colours, as a theme switch would. */
-  setTheme(patch: Partial<Record<keyof ResolvedTokens, string>>): void;
 }
 
 export type FramePoint = SafelightAPI["develop"]["framePoint"];
@@ -114,58 +114,20 @@ const TOKENS: SafelightAPI["ui"]["tokens"] = {
   rowSelected: "var(--sl-row-selected)",
 };
 
-/** The default theme's tokens as a browser resolves them. */
-export const RESOLVED: ResolvedTokens = {
-  surface0: "rgb(82, 82, 82)",
-  surface1: "rgb(94, 94, 94)",
-  surface2: "rgb(104, 104, 104)",
-  surface3: "rgb(116, 116, 116)",
-  surface4: "rgb(130, 130, 130)",
-  border: "rgb(59, 59, 59)",
-  borderSubtle: "rgb(74, 74, 74)",
-  textPrimary: "rgb(236, 236, 236)",
-  textSecondary: "rgb(208, 208, 208)",
-  textMuted: "rgb(156, 156, 156)",
-  accent: "rgb(214, 64, 52)",
-  accentHover: "rgb(226, 86, 74)",
-  sliderFill: "rgb(168, 168, 168)",
-  rating: "rgb(230, 190, 60)",
-  labelRed: "rgb(220, 70, 70)",
-  labelYellow: "rgb(220, 190, 60)",
-  labelGreen: "rgb(80, 180, 90)",
-  labelBlue: "rgb(70, 130, 220)",
-  labelPurple: "rgb(160, 90, 200)",
-  white: "rgb(255, 255, 255)",
-  fontMono: "monospace",
-  fontCode: "monospace",
-  text2xs: "9px",
-  textXs: "10px",
-  textSm: "11px",
-  headingCase: "uppercase",
-  headingTracking: "0.1em",
-  shadowMenu: "rgba(0, 0, 0, 0.4) 0px 4px 12px 0px",
-  shadowOverlay: "rgba(0, 0, 0, 0.3) 0px 2px 6px 0px",
-  scrim: "rgba(0, 0, 0, 0.5)",
-  warning: "rgb(220, 190, 60)",
-  danger: "rgb(220, 70, 70)",
-  rowSelected: "rgba(214, 64, 52, 0.2)",
-  fontFamily: "sans-serif",
-};
-
 export function fakeApi(initial: Record<string, unknown> = {}): Rig {
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const commits: string[] = [];
+  const details: string[] = [];
   const unregistered: string[] = [];
   const floatRenders: FloatRender[] = [];
   const defaults = new Map<string, unknown>();
   const sliderProps = new Map<number, SliderProps>();
+  const markerStripProps = new Map<string, MarkerStripProps>();
   let floatFrame: FloatFrame | null = null;
   let maskId: string | null = null;
   let framePoint: FramePoint | null = null;
   let nextSlider = 0;
-  const theme = create<{ tokens: ResolvedTokens }>()(() => ({ tokens: RESOLVED }));
-  const keyboard = create<{ on: boolean }>()(() => ({ on: false }));
 
   const offsetPoint: FramePoint = (el, x, y) => {
     const r = el.getBoundingClientRect();
@@ -200,7 +162,10 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       },
       getParams: () => develop.getState().paramBag,
       setParams: setBag,
-      commit: (label) => void commits.push(label),
+      commit: (label, options) => {
+        commits.push(label);
+        if (options?.detail !== undefined) details.push(options.detail);
+      },
     };
   }
 
@@ -208,6 +173,46 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     const id = React.useRef(nextSlider++).current;
     sliderProps.set(id, props);
     return React.createElement("div", { "data-slider": id }, `${props.label} ${props.value}`);
+  }
+
+  // Its track is 100 px wide from the origin, so a right-click's clientX is
+  // the value in hundredths.
+  function MarkerStrip(props: MarkerStripProps) {
+    markerStripProps.set(props.label, props);
+    const root = React.useRef<HTMLDivElement | null>(null);
+    const latest = React.useRef(props);
+    latest.current = props;
+    React.useEffect(() => {
+      const el = root.current;
+      if (!el) return;
+      const onWheel = (e: WheelEvent) => latest.current.onWheel?.(e);
+      el.addEventListener("wheel", onWheel, { passive: false });
+      return () => el.removeEventListener("wheel", onWheel);
+    }, []);
+    return React.createElement(
+      "div",
+      {
+        ref: root,
+        role: "group",
+        "aria-label": props.label,
+        title: props.title,
+        onContextMenu: (e: React.MouseEvent<HTMLElement>) => props.onContextMenu?.(e.clientX / 100, e),
+      },
+      props.backdrop,
+      ...props.values.map((v, i) =>
+        props.handleShown && !props.handleShown(i)
+          ? null
+          : React.createElement("span", {
+              key: i,
+              role: "slider",
+              tabIndex: 0,
+              "aria-label": props.handleLabels?.[i],
+              "data-handle": i,
+              "data-pos": v,
+              onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => props.onHandleKeyDown?.(i, e),
+            }),
+      ),
+    );
   }
 
   const members: FakeMembers = {
@@ -220,7 +225,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       for (const u of c.uniforms) defaults.set(`${c.id}.${u.key}`, u.default);
     },
     unregisterProcessingStage: (id) => void unregistered.push(id),
-    components: { Slider },
+    components: { Slider, MarkerStrip },
     develop: {
       useParamScope,
       renderPhotoFloatFrame: async (photoId, _params, options) => {
@@ -234,9 +239,7 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
       Text: (props: TextProps) =>
         React.createElement("span", { "data-text-tone": props.tone ?? "primary", "data-text-size": props.size ?? "sm" }, props.children),
       tokens: TOKENS,
-      useResolvedTokens: () => theme((s) => s.tokens),
     },
-    accessibility: { useKeyboardCanvasEditing: () => keyboard((s) => s.on) },
     stores: { useDevelopStore: develop },
   };
 
@@ -248,13 +251,17 @@ export function fakeApi(initial: Record<string, unknown> = {}): Rig {
     stages,
     params: () => develop.getState().paramBag,
     commits,
+    details,
     unregistered,
     setMask: (id) => void (maskId = id),
     setFloatFrame: (frame) => void (floatFrame = frame),
     floatRenders,
     setFramePoint: (point) => void (framePoint = point),
-    setKeyboardEditing: (on) => act(() => keyboard.setState({ on })),
-    setTheme: (patch) => act(() => theme.setState((s) => ({ tokens: { ...s.tokens, ...patch } }))),
+    markerStrip: (label) => {
+      const props = markerStripProps.get(label);
+      if (!props) throw new Error(`no marker strip "${label}"`);
+      return props;
+    },
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));

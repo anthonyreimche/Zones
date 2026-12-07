@@ -1,7 +1,7 @@
 {
   "id": "zones",
   "name": "Zones",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "The zone system: lightness split into zones whose borders you move, each zone's tones remapped in a straight line onto its new range, with a posterized preview of the zones.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -9,5 +9,5 @@
   "categories": ["Develop", "Tone"],
   "keywords": ["zones", "zone system", "lightness", "tone", "lab", "dodge", "burn"],
   "repository": "anthonyreimche/Zones",
-  "minAppVersion": "3.2.9"
+  "minAppVersion": "3.2.10"
 }
