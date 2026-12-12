@@ -1,0 +1,12 @@
+{
+  "Zones": "Zones",
+  "Lightness zones": "Zones de luminosité",
+  "Scroll to change the number of zones": "Faites défiler pour changer le nombre de zones",
+  "Click a border to place a marker, then drag it": "Cliquez sur une limite pour y placer un repère, puis faites-le glisser",
+  "Right-click a marker to remove it": "Cliquez avec le bouton droit sur un repère pour le supprimer",
+  "Arrow keys nudge a focused marker, Shift for a bigger step; Delete removes it": "Les touches fléchées déplacent le repère sélectionné (Shift pour un pas plus grand), Delete le supprime",
+  "Zones drawn": "Tracé des zones",
+  "Border {number}": "Limite {number}",
+  "The zones appear here once the photo has rendered.": "Les zones s'affichent ici une fois la photo rendue.",
+  "Zone preview": "Aperçu des zones"
+}

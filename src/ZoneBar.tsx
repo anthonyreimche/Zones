@@ -29,12 +29,13 @@ const STEP_KEYS: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, ArrowLeft
 /** A border's position, the lightness it sits at on a scale of 0 to 100. */
 const lightness = (x: number): string => `L* ${Math.round(x * 100)}`;
 
-const TIP =
-  "Lightness zones\n" +
-  "Scroll to change the number of zones\n" +
-  "Click a border to place a marker, then drag it\n" +
-  "Right-click a marker to remove it\n" +
-  "Arrow keys nudge a focused marker, Shift for a bigger step; Delete removes it";
+const TIP = [
+  "Lightness zones",
+  "Scroll to change the number of zones",
+  "Click a border to place a marker, then drag it",
+  "Right-click a marker to remove it",
+  "Arrow keys nudge a focused marker, Shift for a bigger step; Delete removes it",
+];
 
 const grey = (v: number) => {
   const c = Math.round(255 * Math.min(1, Math.max(0, v)));
@@ -64,6 +65,7 @@ function draw(ctx: CanvasRenderingContext2D, width: number, p: Params): void {
 /** The two bands, telling the panel which zone the pointer is over. */
 function ZoneBands({ params: p, onHover }: { params: Params; onHover(hover: Hover | null): void }) {
   const { useEffect, useRef, useState } = React;
+  const t = api.i18n.useT();
   const [width, setWidth] = useState(BAR_WIDTH);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -100,7 +102,7 @@ function ZoneBands({ params: p, onHover }: { params: Params; onHover(hover: Hove
   return (
     <canvas
       ref={canvasRef}
-      aria-label="Zones drawn"
+      aria-label={t("Zones drawn")}
       style={{ display: "block", width: "100%", height: BANDS_HEIGHT }}
       onPointerMove={onPointerMove}
       onPointerLeave={() => onHover(null)}
@@ -113,6 +115,7 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
   const { MarkerStrip } = api.components;
   const { params: p, onHover } = props;
   const scope = api.develop.useParamScope();
+  const t = api.i18n.useT();
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
   const gesture = useRef({ placed: false, moved: false, border: 0 });
@@ -134,8 +137,8 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
   // Handle i is border i + 1: the end borders never move, so they have none.
   return (
     <MarkerStrip
-      label="Lightness zones"
-      handleLabels={values.map((_, i) => `Border ${i + 1}`)}
+      label={t("Lightness zones")}
+      handleLabels={values.map((_, i) => t("Border {number}", { number: i + 1 }))}
       formatValue={lightness}
       values={values}
       min={0}
@@ -144,7 +147,7 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
       pressMoves={false}
       revealOnHover
       ownKeys="Delete Backspace"
-      title={TIP}
+      title={TIP.map((line) => t(line)).join("\n")}
       backdrop={<ZoneBands params={p} onHover={onHover} />}
       pick={(x) => {
         const border = grabBorder(p, x);

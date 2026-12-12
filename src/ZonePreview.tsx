@@ -14,6 +14,7 @@ const MAX_HEIGHT = 220;
 export function ZonePreview(props: { params: Params; zone: number; output: boolean }) {
   const { useEffect, useMemo, useRef } = React;
   const { params: p, zone, output } = props;
+  const t = api.i18n.useT();
   const source = usePreviewSource();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   // p.zones is a new array on every read; its contents key the output.
@@ -47,14 +48,14 @@ export function ZonePreview(props: { params: Params; zone: number; output: boole
   if (!source) {
     return (
       <div style={{ padding: "24px 0", textAlign: "center" }}>
-        <api.ui.Text tone="muted">The zones appear here once the photo has rendered.</api.ui.Text>
+        <api.ui.Text tone="muted">{t("The zones appear here once the photo has rendered.")}</api.ui.Text>
       </div>
     );
   }
   return (
     <canvas
       ref={canvasRef}
-      aria-label="Zone preview"
+      aria-label={t("Zone preview")}
       data-zones={output ? "output" : "input"}
       data-zone={String(zone)}
       width={source.frame.width}

@@ -37,6 +37,10 @@ Settings persist per photo and take part in undo, presets and copy and paste.
 Until a border has a marker, Zones leaves the photo exactly as it was and
 costs nothing.
 
+## Languages
+
+From 1.2.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
 ## The maths
 
 Each pixel is read in D50 Lab. With *n* borders there are *n − 1* zones,

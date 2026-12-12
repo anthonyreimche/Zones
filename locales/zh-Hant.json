@@ -1,0 +1,12 @@
+{
+  "Zones": "區域",
+  "Lightness zones": "明度區域",
+  "Scroll to change the number of zones": "捲動以變更區域數量",
+  "Click a border to place a marker, then drag it": "按一下邊界以放置標記，然後拖曳它",
+  "Right-click a marker to remove it": "在標記上按一下滑鼠右鍵以將其移除",
+  "Arrow keys nudge a focused marker, Shift for a bigger step; Delete removes it": "方向鍵微調選取的標記，按住 Shift 幅度更大；Delete 將其移除",
+  "Zones drawn": "區域圖",
+  "Border {number}": "邊界 {number}",
+  "The zones appear here once the photo has rendered.": "相片算繪完成後，區域會顯示在這裡。",
+  "Zone preview": "區域預覽"
+}

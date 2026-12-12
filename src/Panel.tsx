@@ -18,6 +18,7 @@ export function ZonesPanel() {
   const { Slider } = api.components;
   const { Stack } = api.ui;
   const scope = api.develop.useParamScope();
+  const t = api.i18n.useT();
   const p = readParams(scope.getParams());
   const [hover, setHover] = useState<Hover | null>(null);
   const [output, setOutput] = useState(false);
@@ -33,7 +34,7 @@ export function ZonesPanel() {
       {scope.maskId !== null ? null : <ZonePreview params={p} zone={hover ? hover.zone : -1} output={output} />}
       <ZoneBar params={p} onHover={onHover} />
       <Slider
-        label="Zones"
+        label={t("Zones")}
         value={p.size}
         min={MIN_SIZE}
         max={MAX_SIZE}
