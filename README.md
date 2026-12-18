@@ -13,6 +13,15 @@ A posterized preview shows which parts of the photo sit in which zone.
   zones, each drawn as a flat grey. Hover a zone on the bar and the parts of
   the photo in that zone light up yellow. Over the bar's lower band it shows
   the zones before Zones changes them; over the upper band, the zones after.
+  The same zone lights up yellow on the photo itself, in the live view only:
+  never in exports, thumbnails or the histogram.
+- **Read on image** turns the pointer into a zone meter over the photo. Beside
+  the pointer it reads the zone the tone sits in, in the zone system's
+  numerals with the tenth of the zone: `Zone V.4`, or `Zone III.2 → IV.1`
+  once you have moved the zones, before and after. That zone lights up in the
+  preview and on the photo. Esc or the button again
+  ends it; Ctrl, Cmd and Space still zoom and pan. With twelve borders the
+  zones run 0 to X, Ansel Adams' eleven.
 - **The zone bar.** The upper band is the zones as they start, evenly spaced
   from black to white; the lower band is where they end up.
   - **Click a border** to place a marker on it, then **drag** it left or
@@ -40,6 +49,20 @@ costs nothing.
 ## Languages
 
 From 1.2.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit.
+
+## Lighting a zone on the photo
+
+A second stage, `zones.view`, sits right after the zones in the display
+values and tints every pixel whose L* falls in one band. A hovered zone of
+the upper band is its even share of 0 to 100; a zone of the lower band, or a
+pointed tone's, is the range its tones are moved to, so the photo lights the
+same pixels the preview does. The first zone is open below black and the
+last past white, as the zones clamp. It is a view aid driven by view values
+alone, so nothing of it reaches the edit, and while off it costs one uniform
+test per pixel and no program rebuild.
+
+The reading uses the preview's frame (the photo with Zones idle), so it
+costs no render; the "after" figure is that tone through the zones.
 
 ## The maths
 

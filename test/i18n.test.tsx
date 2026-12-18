@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import manifest from "../safelight.json";
 import { activate } from "../src/index";
@@ -53,12 +53,27 @@ async function shownKeys(): Promise<Set<string>> {
   expect(screen.getByLabelText("Zone preview")).toBeTruthy();
   cleanup();
 
+  const pointing = fakeApi(marked);
+  pointing.setFloatFrame(frame());
+  activate(pointing.api);
+  render(<ZonesPanel />);
+  await flush();
+  fireEvent.click(screen.getByRole("button"));
+  const tool = pointing.canvasTool();
+  if (!tool) throw new Error("no canvas tool held");
+  act(() => pointing.setImageRect({ x: 0, y: 0, w: 16, h: 8 }));
+  const overlay = render(<tool.overlay rect={{ x: 0, y: 0, w: 16, h: 8 }} />);
+  pointing.setFramePoint(() => ({ x: 4, y: 4 }));
+  fireEvent.pointerMove(overlay.container.firstElementChild as HTMLElement, { clientX: 0, clientY: 0, pointerId: 1 });
+  expect(screen.getByTestId("zones-reading")).toBeTruthy();
+  cleanup();
+
   const mask = fakeApi(marked);
   activate(mask.api);
   mask.setMask("mask-1");
   render(<ZonesPanel />);
 
-  for (const rig of [idle, rendered, mask]) for (const k of rig.asked) keys.add(k);
+  for (const rig of [idle, rendered, pointing, mask]) for (const k of rig.asked) keys.add(k);
   return keys;
 }
 

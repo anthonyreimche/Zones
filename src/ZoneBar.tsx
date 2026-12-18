@@ -35,6 +35,7 @@ const TIP = [
   "Click a border to place a marker, then drag it",
   "Right-click a marker to remove it",
   "Arrow keys nudge a focused marker, Shift for a bigger step; Delete removes it",
+  "Hover a zone to light it up on the photo",
 ];
 
 const grey = (v: number) => {

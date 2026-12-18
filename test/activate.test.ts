@@ -1,5 +1,6 @@
-// What activate() registers: the stage and the panel (with its mask
-// sub-panel), named under the manifest's id; deactivate() takes the stage out.
+// What activate() registers: the stage, the view's zone highlight and the
+// panel (with its mask sub-panel), named under the manifest's id;
+// deactivate() takes the stages out.
 
 import { describe, expect, it } from "vitest";
 import manifest from "../safelight.json";
@@ -8,13 +9,14 @@ import { PANEL_ID, activate, deactivate } from "../src/index";
 import { ZonesPanel } from "../src/Panel";
 import { DEFAULT_PARAMS } from "../src/model";
 import { EXT_ID, PARAM_KEYS, STAGE_ID, bagPatch, qualified } from "../src/params";
+import { VIEW_STAGE_ID } from "../src/view";
 import { fakeApi } from "./support/fake-api";
 
 describe("activate", () => {
-  it("registers the stage", () => {
+  it("registers the stage and the zone highlight", () => {
     const rig = fakeApi();
     activate(rig.api);
-    expect(rig.stages.map((s) => s.id)).toEqual([STAGE_ID]);
+    expect(rig.stages.map((s) => s.id)).toEqual([STAGE_ID, VIEW_STAGE_ID]);
   });
 
   it("registers the panel in Develop, and for masks over every param", () => {
@@ -34,6 +36,7 @@ describe("activate", () => {
     expect(EXT_ID).toBe(manifest.id);
     expect(PANEL_ID.startsWith(`${manifest.id}.`)).toBe(true);
     expect(STAGE_ID.startsWith(`${manifest.id}.`)).toBe(true);
+    expect(VIEW_STAGE_ID.startsWith(`${manifest.id}.`)).toBe(true);
   });
 
   it("resets to the defaults from the panel header, as one step", () => {
@@ -47,19 +50,19 @@ describe("activate", () => {
     expect(rig.commits).toEqual(["Zones reset"]);
   });
 
-  it("unregisters the stage on deactivate, once", () => {
+  it("unregisters the stages on deactivate, once", () => {
     const rig = fakeApi();
     activate(rig.api);
     deactivate();
     deactivate();
-    expect(rig.unregistered).toEqual([STAGE_ID]);
+    expect(rig.unregistered).toEqual([STAGE_ID, VIEW_STAGE_ID]);
   });
 });
 
 describe("the manifest", () => {
-  it("is version 1.2.0 in both files, GPL-3.0-or-later, from its own repository", () => {
-    expect(manifest.version).toBe("1.2.0");
-    expect(pkg.version).toBe("1.2.0");
+  it("is version 1.3.0 in both files, GPL-3.0-or-later, from its own repository", () => {
+    expect(manifest.version).toBe("1.3.0");
+    expect(pkg.version).toBe("1.3.0");
     expect(manifest.license).toBe("GPL-3.0-or-later");
     expect(pkg.license).toBe("GPL-3.0-or-later");
     expect(manifest.repository).toBe("anthonyreimche/Zones");

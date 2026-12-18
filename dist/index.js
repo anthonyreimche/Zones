@@ -72,74 +72,74 @@ function u(e) {
 	];
 }
 var d = u(l), f = 216 / 24389, p = 24389 / 27, m = Math.cbrt(f), h = (e) => e > .008856451679035631 ? Math.cbrt(e) : (p * e + 16) / 116;
-function ee(e, t, n) {
+function g(e, t, n) {
 	return 116 * h(l[3] * e + l[4] * t + l[5] * n) - 16;
 }
 //#endregion
 //#region src/edit.ts
-var g = Math.fround;
-function _(e, t, n) {
+var _ = Math.fround;
+function v(e, t, n) {
 	let r = t - 1;
 	for (let i = 0; i < t - 1; i++) if (e[i + 1] >= n) {
 		r = i;
 		break;
 	}
-	return r < t - 1 && n > g(e[r] + g(g(e[r + 1] - e[r]) / 2)) && r++, r;
+	return r < t - 1 && n > _(e[r] + _(_(e[r + 1] - e[r]) / 2)) && r++, r;
 }
-var v = (e, t) => t <= 0 || t >= e.size - 1;
-function y(e, t, n) {
+var y = (e, t) => t <= 0 || t >= e.size - 1;
+function b(e, t, n) {
 	let r = [...e.zones];
 	return r[t] = n, {
 		...e,
 		zones: r
 	};
 }
+function ee(e, t) {
+	let n = v(r(e), e.size, t);
+	return y(e, n) ? null : n;
+}
 function te(e, t) {
-	let n = _(r(e), e.size, t);
-	return v(e, n) ? null : n;
+	return y(e, t) || e.zones[t] !== -1 ? e : b(e, t, r(e)[t]);
 }
-function ne(e, t) {
-	return v(e, t) || e.zones[t] !== -1 ? e : y(e, t, r(e)[t]);
+function x(e, t, n) {
+	if (y(e, t)) return e;
+	let i = r(e), a = _(n);
+	return a > i[t - 1] && a < i[t + 1] ? a === e.zones[t] ? e : b(e, t, a) : e;
 }
-function b(e, t, n) {
-	if (v(e, t)) return e;
-	let i = r(e), a = g(n);
-	return a > i[t - 1] && a < i[t + 1] ? a === e.zones[t] ? e : y(e, t, a) : e;
+function ne(e, t, n) {
+	return y(e, t) ? e : x(e, t, r(e)[t] + n);
 }
-function re(e, t, n) {
-	return v(e, t) ? e : b(e, t, r(e)[t] + n);
+function re(e, t) {
+	let n = v(r(e), e.size, t);
+	return y(e, n) || e.zones[n] === -1 ? null : b(e, n, -1);
 }
-function ie(e, t) {
-	let n = _(r(e), e.size, t);
-	return v(e, n) || e.zones[n] === -1 ? null : y(e, n, -1);
-}
-var x = (e) => Math.min(24, Math.max(4, e));
-function S(e, t) {
+var S = (e) => Math.min(24, Math.max(4, e));
+function C(e, t) {
 	let n = [...e.zones];
-	return n[x(e.size)] = -1, {
-		size: x(e.size + t),
+	return n[S(e.size)] = -1, {
+		size: S(e.size + t),
 		zones: n
 	};
 }
-function ae(e, t) {
-	let n = x(Math.round(t)), r = e;
-	for (; r.size !== n;) r = S(r, Math.sign(n - r.size));
+function ie(e, t) {
+	let n = S(Math.round(t)), r = e;
+	for (; r.size !== n;) r = C(r, Math.sign(n - r.size));
 	return r;
 }
-function oe(e, t, n, r, i) {
+function ae(e, t, n, r, i) {
 	if (r) return Math.trunc(n / (1 / (t - 1)));
 	for (let r = 0; r < t - 1; r++) if (n >= e[r] && n < e[r + 1]) return r;
 	return i;
 }
 //#endregion
 //#region src/params.ts
-var C = "zones", w = `${C}.lab`, T = [
+var w = "zones", T = `${w}.lab`, oe = [
 	"size",
 	"zones",
 	"active",
 	"rzscale",
 	"zoneMap"
-], E = (e) => `${w}.${e}`, D = 7, O = 12;
+], E = (e) => `${T}.${e}`, D = 7, O = 12;
 function se(e) {
 	let t = i(e);
 	return Array.from({ length: 2 * O }, (e, n) => n < t.scale.length ? [t.scale[n], t.offset[n]] : [1, 0]).flat();
@@ -167,142 +167,8 @@ function A(e) {
 		zones: de(e[E("zones")])
 	};
 }
-var j = () => k(t), M, N;
-function fe(e) {
-	N = e, M = e.react;
-}
-var P = .3, F = .01, pe = .05, me = {
-	ArrowRight: 1,
-	ArrowUp: 1,
-	ArrowLeft: -1,
-	ArrowDown: -1
-}, I = (e) => `L* ${Math.round(e * 100)}`, he = [
-	"Lightness zones",
-	"Scroll to change the number of zones",
-	"Click a border to place a marker, then drag it",
-	"Right-click a marker to remove it",
-	"Arrow keys nudge a focused marker, Shift for a bigger step; Delete removes it"
-], ge = (e) => {
-	let t = Math.round(255 * Math.min(1, Math.max(0, e)));
-	return `rgb(${t}, ${t}, ${t})`;
-};
-function _e(e, t, n) {
-	let i = r(n);
-	e.clearRect(0, 0, t, 30);
-	let a = 1 / (n.size - 2), o = 30 * P;
-	for (let r = 0; r < n.size - 1; r++) e.fillStyle = ge(a * r), e.fillRect(t * r / (n.size - 1), 0, t / (n.size - 1) + .5, o), e.fillRect(t * i[r], o, t * (i[r + 1] - i[r]) + .5, 21);
-}
-function ve({ params: e, onHover: t }) {
-	let { useEffect: n, useRef: i, useState: a } = M, o = N.i18n.useT(), [s, c] = a(252), l = i(null);
-	return n(() => {
-		let e = l.current;
-		if (!e || typeof ResizeObserver > "u") return;
-		let t = new ResizeObserver((e) => {
-			let t = Math.round(e[0].contentRect.width);
-			t > 40 && c(t);
-		});
-		return t.observe(e), () => t.disconnect();
-	}, []), n(() => {
-		let t = l.current;
-		if (!t) return;
-		let n = window.devicePixelRatio || 1;
-		t.width = Math.round(s * n), t.height = Math.round(30 * n);
-		let r = t.getContext("2d");
-		r && (r.setTransform(n, 0, 0, n, 0, 0), _e(r, s, e));
-	}), /* @__PURE__ */ M.createElement("canvas", {
-		ref: l,
-		"aria-label": o("Zones drawn"),
-		style: {
-			display: "block",
-			width: "100%",
-			height: 30
-		},
-		onPointerMove: (n) => {
-			let i = N.develop.framePoint(n.currentTarget, n.clientX, n.clientY), a = Math.min(1, Math.max(0, i.x / s)), o = i.y < 30 * P;
-			t({
-				zone: oe(r(e), e.size, a, o, -1),
-				upper: o
-			});
-		},
-		onPointerLeave: () => t(null)
-	});
-}
-function ye(e) {
-	let { useRef: t } = M, { MarkerStrip: n } = N.components, { params: i, onHover: a } = e, o = N.develop.useParamScope(), s = N.i18n.useT(), c = t(o);
-	c.current = o;
-	let l = t({
-		placed: !1,
-		moved: !1,
-		border: 0
-	}), u = r(i).slice(1, i.size - 1), d = () => A(c.current.getParams()), f = (e) => c.current.setParams(k(e)), p = (e, t) => c.current.commit(`Zones ${e}`, t === void 0 ? void 0 : { detail: t }), m = (e) => `Border ${e} at ${I(r(d())[e])}`, h = (e) => {
-		let t = d(), n = ie(t, e);
-		if (!n) return;
-		let i = _(r(t), t.size, e);
-		f(n), p("remove border", `Border ${i} removed`);
-	};
-	return /* @__PURE__ */ M.createElement(n, {
-		label: s("Lightness zones"),
-		handleLabels: u.map((e, t) => s("Border {number}", { number: t + 1 })),
-		formatValue: I,
-		values: u,
-		min: 0,
-		max: 1,
-		keyStep: F,
-		pressMoves: !1,
-		revealOnHover: !0,
-		ownKeys: "Delete Backspace",
-		title: he.map((e) => s(e)).join("\n"),
-		backdrop: /* @__PURE__ */ M.createElement(ve, {
-			params: i,
-			onHover: a
-		}),
-		pick: (e) => {
-			let t = te(i, e);
-			return t === null ? null : t - 1;
-		},
-		handleShown: (e) => i.zones[e + 1] !== -1,
-		onGrab: (e) => {
-			let t = d(), n = ne(t, e + 1);
-			l.current = {
-				placed: n !== t,
-				moved: !1,
-				border: e + 1
-			}, n !== t && f(n);
-		},
-		onChange: (e, t) => {
-			if (t === "span") return;
-			let n = d(), r = b(n, t + 1, e[t]);
-			r !== n && (f(r), l.current.moved = !0);
-		},
-		onCommit: () => {
-			let { placed: e, moved: t, border: n } = l.current;
-			l.current = {
-				placed: !1,
-				moved: !1,
-				border: 0
-			}, t ? p("move border", m(n)) : e && p("place border", m(n));
-		},
-		onHandleKeyDown: (e, t) => {
-			let n = me[t.key];
-			if (n !== void 0) {
-				t.preventDefault();
-				let r = d(), i = re(r, e + 1, n * (t.shiftKey ? pe : F));
-				if (i === r) return;
-				f(i), p("move border", m(e + 1));
-			} else (t.key === "Delete" || t.key === "Backspace") && (t.preventDefault(), h(r(d())[e + 1]));
-		},
-		onContextMenu: (e, t) => {
-			t.preventDefault(), h(e);
-		},
-		onWheel: (e) => {
-			if (e.deltaY === 0) return;
-			e.preventDefault();
-			let t = d(), n = S(t, e.deltaY < 0 ? 1 : -1);
-			n.size !== t.size && (f(n), p("number of zones"));
-		}
-	});
-}
-function be(e, t) {
+var j = () => k(t);
+function fe(e, t) {
 	let n = Math.max(1, Math.ceil(Math.max(e.width, e.height) / t)), r = Math.max(1, Math.floor(e.width / n)), i = Math.max(1, Math.floor(e.height / n)), a = new Float32Array(r * i), o = n * n;
 	for (let t = 0; t < i; t++) for (let i = 0; i < r; i++) {
 		let s = 0, c = 0, l = 0;
@@ -313,7 +179,7 @@ function be(e, t) {
 				s += e.data[r], c += e.data[r + 1], l += e.data[r + 2];
 			}
 		}
-		a[t * r + i] = ee(s / o, c / o, l / o);
+		a[t * r + i] = g(s / o, c / o, l / o);
 	}
 	return {
 		L: a,
@@ -321,10 +187,10 @@ function be(e, t) {
 		height: i
 	};
 }
-function xe(e, t) {
+function pe(e, t) {
 	return 20 * e / Math.max(1, t);
 }
-function Se(e) {
+function me(e) {
 	let t = Math.max(1, Math.ceil(3 * e)), n = new Float32Array(2 * t + 1), r = 0;
 	for (let i = -t; i <= t; i++) {
 		let a = Math.exp(-(i * i) / (2 * e * e));
@@ -332,9 +198,9 @@ function Se(e) {
 	}
 	return n.map((e) => e / r);
 }
-function L(e, t, n, r) {
+function M(e, t, n, r) {
 	if (!(r > .05)) return e.map((e) => Math.min(100, Math.max(0, e)));
-	let i = Se(r), a = (i.length - 1) / 2, o = new Float32Array(e.length);
+	let i = me(r), a = (i.length - 1) / 2, o = new Float32Array(e.length);
 	for (let r = 0; r < n; r++) {
 		let n = r * t;
 		for (let r = 0; r < t; r++) {
@@ -351,69 +217,75 @@ function L(e, t, n, r) {
 	}
 	return s;
 }
-function R(e, t) {
+function N(e, t) {
 	let n = t - 2;
 	return Uint8Array.from(e, (e) => {
 		let r = Math.fround(Math.fround(e * (t - 1)) / 100);
 		return Math.trunc(r > 0 ? r < n ? r : n : 0);
 	});
 }
-function Ce(e, t, n) {
+function he(e, t, n) {
 	let r = new Uint8ClampedArray(e.length * 4);
 	return e.forEach((e, i) => {
 		let a = Math.trunc(255 * Math.min(1, Math.max(0, 1 / (t - 1) * e))), o = e === n;
 		r[4 * i] = o ? 255 : a, r[4 * i + 1] = o ? 255 : a, r[4 * i + 2] = o ? 0 : a, r[4 * i + 3] = 255;
 	}), r;
 }
-function we(e, t) {
+function ge(e, t) {
 	return e.map((e) => s(t, e));
 }
-var Te = {
+//#endregion
+//#region src/rt.ts
+var P, F;
+function _e(e) {
+	F = e, P = e.react;
+}
+var ve = {
 	encoding: "linear",
 	primaries: "rec709"
-}, Ee = `${w}.`;
-function z(e) {
+}, ye = `${T}.`;
+function I(e) {
 	if (!e.photoId) return null;
 	let t = {};
-	for (let n of Object.keys(e.paramBag)) n.startsWith(Ee) || (t[n] = e.paramBag[n]);
+	for (let n of Object.keys(e.paramBag)) n.startsWith(ye) || (t[n] = e.paramBag[n]);
 	return {
 		photoId: e.photoId,
 		params: e.previewParams ?? e.params,
 		bag: t
 	};
 }
-function B(e, t) {
+function be(e, t) {
 	if (e.photoId !== t.photoId || e.params !== t.params) return !1;
 	let n = Object.keys(e.bag);
 	return n.length === Object.keys(t.bag).length && n.every((n) => Object.hasOwn(t.bag, n) && e.bag[n] === t.bag[n]);
 }
-var V = (e, t) => Math.max(e, t);
-function De(e, t, n) {
-	let r = be(t, 320);
+var L = (e, t) => Math.max(e, t);
+function xe(e, t, n) {
+	let r = fe(t, 320);
 	return {
 		photoId: e,
 		frame: r,
-		sigma: xe(V(r.width, r.height), n)
+		sigma: pe(L(r.width, r.height), n)
 	};
 }
-function Oe(e, t) {
+function Se(e, t) {
 	let n = e.sourceSize;
-	return V(n.fullWidth, n.fullHeight) || V(n.width, n.height) || V(t.width, t.height);
+	return L(n.fullWidth, n.fullHeight) || L(n.width, n.height) || L(t.width, t.height);
 }
-function ke(e) {
+function Ce(e) {
 	let t = e.throttleMs ?? 150, n = !1, r = !1, i = !1, a = null, o = -Infinity, s = null, c = e.develop.getState(), l = !1, u = (t, n) => {
 		s = n, e.publish(t);
 	}, d = (e) => {
-		let t = z(e), n = z(c);
-		return e.paramBag !== c.paramBag && !!t && !!n && B(t, n);
+		let t = I(e), n = I(c);
+		return e.paramBag !== c.paramBag && !!t && !!n && be(t, n);
 	}, f = () => {
 		a = null;
-		let t = e.develop.getState(), d = z(t);
-		if (n || !d || !l && s && B(s, d)) return;
+		let t = e.develop.getState(), d = I(t);
+		if (n || !d || !l && s && be(s, d)) return;
 		l = !1, c = t;
 		let f = d.photoId, m = () => !n && e.develop.getState().photoId === f;
 		r = !0, o = Date.now(), e.capture(f, d.params).then((t) => {
-			m() && u(t ? De(f, t, Oe(e.develop.getState(), t)) : null, d);
+			m() && u(t ? xe(f, t, Se(e.develop.getState(), t)) : null, d);
 		}).catch((e) => {
 			console.warn("[zones] preview capture failed:", e), m() && u(null, null);
 		}).finally(() => {
@@ -428,106 +300,136 @@ function ke(e) {
 		n = !0, m(), a !== null && clearTimeout(a), a = null;
 	};
 }
-function Ae(e, t) {
-	let n = N.develop.renderPhotoFloatFrame;
+function we(e, t) {
+	let n = F.develop.renderPhotoFloatFrame;
 	return n ? n(e, t, {
 		paramBag: j(),
-		space: Te,
+		space: ve,
 		point: "pre-output"
 	}) : Promise.resolve(null);
 }
-var H = null, U = /* @__PURE__ */ new Set();
-function W(e) {
-	H = e;
-	for (let e of U) e();
+var R = null, z = /* @__PURE__ */ new Set();
+function B(e) {
+	R = e;
+	for (let e of z) e();
 }
-var G = 0, K = null;
-function je() {
-	return M.useEffect(() => (G++ === 0 && (K = ke({
-		develop: N.stores.useDevelopStore,
-		capture: Ae,
-		publish: W
+var V = 0, H = null;
+function U() {
+	return P.useEffect(() => (V++ === 0 && (H = Ce({
+		develop: F.stores.useDevelopStore,
+		capture: we,
+		publish: B
 	})), () => {
-		--G > 0 || (K?.(), K = null, W(null));
-	}), []), M.useSyncExternalStore((e) => (U.add(e), () => void U.delete(e)), () => H);
+		--V > 0 || (H?.(), H = null, B(null));
+	}), []), P.useSyncExternalStore((e) => (z.add(e), () => void z.delete(e)), () => R);
 }
 //#endregion
-//#region src/ZonePreview.tsx
-var Me = 220;
-function Ne(e) {
-	let { useEffect: t, useMemo: n, useRef: r } = M, { params: a, zone: o, output: s } = e, c = N.i18n.useT(), l = je(), u = r(null), d = a.zones.join(","), f = n(() => {
-		if (!l) return null;
-		let { L: e, width: t, height: n } = l.frame;
-		return R(L(e, t, n, l.sigma), a.size);
-	}, [l, a.size]), p = n(() => {
-		if (!l) return null;
-		let { L: e, width: t, height: n } = l.frame;
-		return R(L(we(e, i(a)), t, n, l.sigma), a.size);
-	}, [
-		l,
-		a.size,
-		d
-	]), m = s ? p : f;
-	return t(() => {
-		let e = u.current;
-		if (!e || !l || !m) return;
-		let { width: t, height: n } = l.frame;
-		e.width = t, e.height = n;
-		let r = e.getContext("2d");
-		r && r.putImageData(new ImageData(Ce(m, a.size, o), t, n), 0, 0);
-	}), l ? /* @__PURE__ */ M.createElement("canvas", {
-		ref: u,
-		"aria-label": c("Zone preview"),
-		"data-zones": s ? "output" : "input",
-		"data-zone": String(o),
-		width: l.frame.width,
-		height: l.frame.height,
+//#region src/reading.ts
+var Te = 1e4, Ee = [
+	[10, "X"],
+	[9, "IX"],
+	[5, "V"],
+	[4, "IV"],
+	[1, "I"]
+];
+function De(e) {
+	if (e <= 0) return "0";
+	let t = e, n = "";
+	for (let [e, r] of Ee) for (; t >= e;) n += r, t -= e;
+	return n;
+}
+function W(e, t) {
+	let n = e - 2, r = t * (e - 1) / 100;
+	if (!(r >= 0)) return {
+		zone: 0,
+		tenth: null,
+		beyond: -1
+	};
+	if (r >= n + 1) return {
+		zone: n,
+		tenth: null,
+		beyond: 1
+	};
+	let i = Math.min(Math.floor(r), n);
+	return {
+		zone: i,
+		tenth: Math.min(9, Math.floor((r - i) * 10)),
+		beyond: 0
+	};
+}
+function G(e) {
+	let t = De(e.zone);
+	return e.beyond < 0 ? `◀ ${t}` : e.beyond > 0 ? `${t} ▶` : `${t}.${e.tenth}`;
+}
+function Oe(e, t, n) {
+	let i = e.size, a = r(e);
+	return [t <= 0 ? -1e4 : n ? 100 * t / (i - 1) : 100 * a[t], t >= i - 2 ? Te : n ? 100 * (t + 1) / (i - 1) : 100 * a[t + 1]];
+}
+//#endregion
+//#region src/Pointing.tsx
+var K = null, q = /* @__PURE__ */ new Set();
+function J(e) {
+	K = e;
+	for (let e of q) e();
+}
+function Y() {
+	return P.useSyncExternalStore((e) => (q.add(e), () => void q.delete(e)), () => K);
+}
+function ke(e, t, n) {
+	if (t.w <= 0 || t.h <= 0) return null;
+	let r = (n.x - t.x) / t.w, i = (n.y - t.y) / t.h;
+	if (!(r >= 0 && r < 1 && i >= 0 && i < 1)) return null;
+	let { L: a, width: o, height: s } = e.frame;
+	return a[Math.floor(i * s) * o + Math.floor(r * o)];
+}
+function Ae({ at: e, L: t }) {
+	let n = F.i18n.useT(), r = F.ui.tokens, a = A(F.stores.useDevelopStore((e) => e.paramBag)), o = G(W(a.size, t)), c = G(W(a.size, s(i(a), t))), l = o === c ? o : `${o} → ${c}`;
+	return /* @__PURE__ */ P.createElement("div", {
+		"data-testid": "zones-reading",
 		style: {
-			display: "block",
-			margin: "0 auto",
-			maxWidth: "100%",
-			maxHeight: Me,
-			border: `1px solid ${N.ui.tokens.borderSubtle}`
+			position: "absolute",
+			left: e.x + 14,
+			top: e.y + 14,
+			padding: "1px 5px",
+			borderRadius: 3,
+			background: r.surface1,
+			color: r.textPrimary,
+			border: `1px solid ${r.borderSubtle}`,
+			boxShadow: r.shadowOverlay,
+			pointerEvents: "none",
+			whiteSpace: "nowrap"
 		}
-	}) : /* @__PURE__ */ M.createElement("div", { style: {
-		padding: "24px 0",
-		textAlign: "center"
-	} }, /* @__PURE__ */ M.createElement(N.ui.Text, { tone: "muted" }, c("The zones appear here once the photo has rendered.")));
+	}, /* @__PURE__ */ P.createElement(F.ui.Text, { size: "xs" }, n("Zone {reading}", { reading: l })));
 }
-//#endregion
-//#region src/Panel.tsx
-function q() {
-	let { useState: e } = M, { Slider: t } = N.components, { Stack: n } = N.ui, r = N.develop.useParamScope(), i = N.i18n.useT(), a = A(r.getParams()), [o, s] = e(null), [c, l] = e(!1);
-	return /* @__PURE__ */ M.createElement(n, {
-		gap: 6,
-		style: r.maskId === null ? { padding: 12 } : void 0
-	}, r.maskId === null ? /* @__PURE__ */ M.createElement(Ne, {
-		params: a,
-		zone: o ? o.zone : -1,
-		output: c
-	}) : null, /* @__PURE__ */ M.createElement(ye, {
-		params: a,
-		onHover: (e) => {
-			s(e), e && l(e.upper);
-		}
-	}), /* @__PURE__ */ M.createElement(t, {
-		label: i("Zones"),
-		value: a.size,
-		min: 4,
-		max: 24,
-		step: 1,
-		defaultValue: 10,
-		onChange: (e) => r.setParams(k(ae(A(r.getParams()), e))),
-		onCommit: () => r.commit("Zones number of zones")
-	}));
+function je(e) {
+	let t = U(), { imageRect: n } = F.develop.useDevelopOverlay(), r = Y();
+	return P.useEffect(() => () => J(null), []), /* @__PURE__ */ P.createElement("div", {
+		style: {
+			position: "absolute",
+			inset: 0,
+			cursor: F.cursors.resolve("crosshair")
+		},
+		onPointerMove: (e) => {
+			let r = F.develop.framePoint(e.currentTarget, e.clientX, e.clientY), i = t && n ? ke(t, n, r) : null;
+			J(i === null ? null : {
+				at: r,
+				L: i
+			});
+		},
+		onPointerLeave: () => J(null)
+	}, r ? /* @__PURE__ */ P.createElement(Ae, r) : null);
 }
+var Me = {
+	overlay: je,
+	zoomable: !0
+};
 //#endregion
 //#region src/stage.ts
-function J(e) {
+function X(e) {
 	let t = e.toPrecision(10);
 	return t.includes("e") ? e.toFixed(12) : t;
 }
-function Y(e) {
+function Z(e) {
 	return `mat3(${[
 		0,
 		3,
@@ -538,9 +440,9 @@ function Y(e) {
 		2,
 		5,
 		8
-	].map((t) => J(e[t])).join(", ")})`;
+	].map((t) => X(e[t])).join(", ")})`;
 }
-var Pe = J(f), Fe = J(m), X = J(p), Z = `vec3(${c.map(J).join(", ")})`, Ie = `
+var Ne = X(f), Pe = X(m), Fe = X(p), Ie = `vec3(${c.map(X).join(", ")})`, Le = `
 vec3 zsDecode(vec3 y) {
   vec3 a = abs(y);
   return sign(y) * mix(a / 12.92, pow((a + 0.055) / 1.055, vec3(2.4)), step(0.04045, a));
@@ -550,25 +452,25 @@ vec3 zsEncode(vec3 x) {
   return sign(x) * mix(a * 12.92, 1.055 * pow(a, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, a));
 }
 float zsF(float t) {
-  return t > ${Pe} ? pow(t, 1.0 / 3.0) : (${X} * t + 16.0) / 116.0;
+  return t > ${Ne} ? pow(t, 1.0 / 3.0) : (${Fe} * t + 16.0) / 116.0;
 }
 float zsFInv(float f) {
-  return f > ${Fe} ? f * f * f : (116.0 * f - 16.0) / ${X};
+  return f > ${Pe} ? f * f * f : (116.0 * f - 16.0) / ${Fe};
 }
 vec3 zsLab(vec3 rgb) {
-  const mat3 toXyz = ${Y(l)};
-  vec3 r = (toXyz * rgb) / ${Z};
+  const mat3 toXyz = ${Z(l)};
+  vec3 r = (toXyz * rgb) / ${Ie};
   vec3 f = vec3(zsF(r.x), zsF(r.y), zsF(r.z));
   return vec3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
 }
 vec3 zsRgb(vec3 lab) {
-  const mat3 toRgb = ${Y(d)};
+  const mat3 toRgb = ${Z(d)};
   float fy = (lab.x + 16.0) / 116.0;
   float fx = lab.y / 500.0 + fy;
   float fz = fy - lab.z / 200.0;
-  return toRgb * (vec3(zsFInv(fx), zsFInv(fy), zsFInv(fz)) * ${Z});
+  return toRgb * (vec3(zsFInv(fx), zsFInv(fy), zsFInv(fz)) * ${Ie});
 }
-`, Le = "\n{\n  if (active != 0) {\n    vec3 zsPix = zsLab(zsDecode(c));\n    float zsTop = float(clamp(size, 4, 24) - 2);\n    float zsV = zsPix.x * rzscale;\n    int zsZone = int(zsV > 0.0 ? (zsV < zsTop ? zsV : zsTop) : 0.0);\n    vec4 zsRow = zoneMap[zsZone / 2];\n    vec2 zsLine = (zsZone & 1) == 0 ? zsRow.xy : zsRow.zw;\n    float zsGain = (zsZone > 0 ? zsLine.y / zsPix.x : 0.0) + zsLine.x;\n    c = zsEncode(zsRgb(zsPix * zsGain));\n  }\n}\n", Re = {
+`, Re = "\n{\n  if (active != 0) {\n    vec3 zsPix = zsLab(zsDecode(c));\n    float zsTop = float(clamp(size, 4, 24) - 2);\n    float zsV = zsPix.x * rzscale;\n    int zsZone = int(zsV > 0.0 ? (zsV < zsTop ? zsV : zsTop) : 0.0);\n    vec4 zsRow = zoneMap[zsZone / 2];\n    vec2 zsLine = (zsZone & 1) == 0 ? zsRow.xy : zsRow.zw;\n    float zsGain = (zsZone > 0 ? zsLine.y / zsPix.x : 0.0) + zsLine.x;\n    c = zsEncode(zsRgb(zsPix * zsGain));\n  }\n}\n", ze = {
 	size: {
 		glslType: "int",
 		range: {
@@ -592,21 +494,21 @@ vec3 zsRgb(vec3 lab) {
 			max: 1
 		}
 	}
-}, Q = [
+}, Be = [
 	"active",
 	"rzscale",
 	"zoneMap"
-], ze = {
+], Ve = {
 	size: "zones",
 	zones: "zone borders",
 	active: "active",
 	rzscale: "zone scale",
 	zoneMap: "zone lines"
 };
-function Be() {
+function He() {
 	let e = k(t);
-	return T.map((t) => {
-		let n = e[E(t)], r = ze[t], i = Q.includes(t), a = Re[t];
+	return oe.map((t) => {
+		let n = e[E(t)], r = Ve[t], i = Be.includes(t), a = ze[t];
 		return a ? {
 			key: t,
 			glslType: a.glslType,
@@ -624,63 +526,346 @@ function Be() {
 		};
 	});
 }
-function Ve() {
+function Ue() {
 	return {
-		id: w,
+		id: T,
 		name: "Zones",
 		phase: "display-adjust",
 		priority: 99,
 		space: { encoding: "perceptual" },
-		glsl: Le,
-		helpers: Ie,
-		uniforms: Be(),
+		glsl: Re,
+		helpers: Le,
+		uniforms: He(),
 		presetScope: "global",
 		mask: { maskable: !0 },
 		computeUniforms: ({ paramBag: e }) => {
 			let t = k(A(e));
-			return Object.fromEntries(Q.map((e) => [e, t[E(e)]]));
+			return Object.fromEntries(Be.map((e) => [e, t[E(e)]]));
 		},
 		dormantWhen: { active: 0 },
 		after: ["tone-levels.levels"]
 	};
 }
 //#endregion
+//#region src/view.ts
+var Q = `${w}.view`, We = `${Q}.band`, Ge = {
+	colour: [
+		1,
+		1,
+		0
+	],
+	amount: .6
+}, Ke = `
+vec3 zvDecode(vec3 y) {
+  vec3 a = abs(y);
+  return sign(y) * mix(a / 12.92, pow((a + 0.055) / 1.055, vec3(2.4)), step(0.04045, a));
+}
+float zvLightness(vec3 rgb) {
+  float t = dot(vec3(${l.slice(3, 6).map(X).join(", ")}), rgb);
+  return 116.0 * (t > ${X(f)} ? pow(t, 1.0 / 3.0) : (${X(p)} * t + 16.0) / 116.0) - 16.0;
+}
+`, qe = `
+{
+  if (band.z > 0.5) {
+    float zvL = zvLightness(zvDecode(c));
+    if (zvL >= band.x && zvL < band.y) c = mix(c, vec3(${Ge.colour.map(X).join(", ")}), ${X(Ge.amount)});
+  }
+}
+`;
+function Je() {
+	return {
+		id: Q,
+		name: "Zones highlight",
+		phase: "display-adjust",
+		priority: 99,
+		after: [T],
+		space: { encoding: "perceptual" },
+		viewOnly: !0,
+		presetScope: "per-image",
+		glsl: qe,
+		helpers: Ke,
+		uniforms: [{
+			key: "band",
+			glslType: "vec4",
+			default: [
+				0,
+				0,
+				0,
+				0
+			]
+		}]
+	};
+}
+function Ye(e, t, n) {
+	F.develop.setViewValues(t === null ? null : { [We]: [
+		...Oe(e, t, n),
+		1,
+		0
+	] });
+}
+var Xe = .3, Ze = .01, Qe = .05, $e = {
+	ArrowRight: 1,
+	ArrowUp: 1,
+	ArrowLeft: -1,
+	ArrowDown: -1
+}, et = (e) => `L* ${Math.round(e * 100)}`, tt = [
+	"Lightness zones",
+	"Scroll to change the number of zones",
+	"Click a border to place a marker, then drag it",
+	"Right-click a marker to remove it",
+	"Arrow keys nudge a focused marker, Shift for a bigger step; Delete removes it",
+	"Hover a zone to light it up on the photo"
+], nt = (e) => {
+	let t = Math.round(255 * Math.min(1, Math.max(0, e)));
+	return `rgb(${t}, ${t}, ${t})`;
+};
+function rt(e, t, n) {
+	let i = r(n);
+	e.clearRect(0, 0, t, 30);
+	let a = 1 / (n.size - 2), o = 30 * Xe;
+	for (let r = 0; r < n.size - 1; r++) e.fillStyle = nt(a * r), e.fillRect(t * r / (n.size - 1), 0, t / (n.size - 1) + .5, o), e.fillRect(t * i[r], o, t * (i[r + 1] - i[r]) + .5, 21);
+}
+function it({ params: e, onHover: t }) {
+	let { useEffect: n, useRef: i, useState: a } = P, o = F.i18n.useT(), [s, c] = a(252), l = i(null);
+	return n(() => {
+		let e = l.current;
+		if (!e || typeof ResizeObserver > "u") return;
+		let t = new ResizeObserver((e) => {
+			let t = Math.round(e[0].contentRect.width);
+			t > 40 && c(t);
+		});
+		return t.observe(e), () => t.disconnect();
+	}, []), n(() => {
+		let t = l.current;
+		if (!t) return;
+		let n = window.devicePixelRatio || 1;
+		t.width = Math.round(s * n), t.height = Math.round(30 * n);
+		let r = t.getContext("2d");
+		r && (r.setTransform(n, 0, 0, n, 0, 0), rt(r, s, e));
+	}), /* @__PURE__ */ P.createElement("canvas", {
+		ref: l,
+		"aria-label": o("Zones drawn"),
+		style: {
+			display: "block",
+			width: "100%",
+			height: 30
+		},
+		onPointerMove: (n) => {
+			let i = F.develop.framePoint(n.currentTarget, n.clientX, n.clientY), a = Math.min(1, Math.max(0, i.x / s)), o = i.y < 30 * Xe;
+			t({
+				zone: ae(r(e), e.size, a, o, -1),
+				upper: o
+			});
+		},
+		onPointerLeave: () => t(null)
+	});
+}
+function at(e) {
+	let { useRef: t } = P, { MarkerStrip: n } = F.components, { params: i, onHover: a } = e, o = F.develop.useParamScope(), s = F.i18n.useT(), c = t(o);
+	c.current = o;
+	let l = t({
+		placed: !1,
+		moved: !1,
+		border: 0
+	}), u = r(i).slice(1, i.size - 1), d = () => A(c.current.getParams()), f = (e) => c.current.setParams(k(e)), p = (e, t) => c.current.commit(`Zones ${e}`, t === void 0 ? void 0 : { detail: t }), m = (e) => `Border ${e} at ${et(r(d())[e])}`, h = (e) => {
+		let t = d(), n = re(t, e);
+		if (!n) return;
+		let i = v(r(t), t.size, e);
+		f(n), p("remove border", `Border ${i} removed`);
+	};
+	return /* @__PURE__ */ P.createElement(n, {
+		label: s("Lightness zones"),
+		handleLabels: u.map((e, t) => s("Border {number}", { number: t + 1 })),
+		formatValue: et,
+		values: u,
+		min: 0,
+		max: 1,
+		keyStep: Ze,
+		pressMoves: !1,
+		revealOnHover: !0,
+		ownKeys: "Delete Backspace",
+		title: tt.map((e) => s(e)).join("\n"),
+		backdrop: /* @__PURE__ */ P.createElement(it, {
+			params: i,
+			onHover: a
+		}),
+		pick: (e) => {
+			let t = ee(i, e);
+			return t === null ? null : t - 1;
+		},
+		handleShown: (e) => i.zones[e + 1] !== -1,
+		onGrab: (e) => {
+			let t = d(), n = te(t, e + 1);
+			l.current = {
+				placed: n !== t,
+				moved: !1,
+				border: e + 1
+			}, n !== t && f(n);
+		},
+		onChange: (e, t) => {
+			if (t === "span") return;
+			let n = d(), r = x(n, t + 1, e[t]);
+			r !== n && (f(r), l.current.moved = !0);
+		},
+		onCommit: () => {
+			let { placed: e, moved: t, border: n } = l.current;
+			l.current = {
+				placed: !1,
+				moved: !1,
+				border: 0
+			}, t ? p("move border", m(n)) : e && p("place border", m(n));
+		},
+		onHandleKeyDown: (e, t) => {
+			let n = $e[t.key];
+			if (n !== void 0) {
+				t.preventDefault();
+				let r = d(), i = ne(r, e + 1, n * (t.shiftKey ? Qe : Ze));
+				if (i === r) return;
+				f(i), p("move border", m(e + 1));
+			} else (t.key === "Delete" || t.key === "Backspace") && (t.preventDefault(), h(r(d())[e + 1]));
+		},
+		onContextMenu: (e, t) => {
+			t.preventDefault(), h(e);
+		},
+		onWheel: (e) => {
+			if (e.deltaY === 0) return;
+			e.preventDefault();
+			let t = d(), n = C(t, e.deltaY < 0 ? 1 : -1);
+			n.size !== t.size && (f(n), p("number of zones"));
+		}
+	});
+}
+//#endregion
+//#region src/ZonePreview.tsx
+var ot = 220;
+function st(e) {
+	let { useEffect: t, useMemo: n, useRef: r } = P, { params: a, zone: o, output: s } = e, c = F.i18n.useT(), l = U(), u = r(null), d = a.zones.join(","), f = n(() => {
+		if (!l) return null;
+		let { L: e, width: t, height: n } = l.frame;
+		return N(M(e, t, n, l.sigma), a.size);
+	}, [l, a.size]), p = n(() => {
+		if (!l) return null;
+		let { L: e, width: t, height: n } = l.frame;
+		return N(M(ge(e, i(a)), t, n, l.sigma), a.size);
+	}, [
+		l,
+		a.size,
+		d
+	]), m = s ? p : f;
+	return t(() => {
+		let e = u.current;
+		if (!e || !l || !m) return;
+		let { width: t, height: n } = l.frame;
+		e.width = t, e.height = n;
+		let r = e.getContext("2d");
+		r && r.putImageData(new ImageData(he(m, a.size, o), t, n), 0, 0);
+	}), l ? /* @__PURE__ */ P.createElement("canvas", {
+		ref: u,
+		"aria-label": c("Zone preview"),
+		"data-zones": s ? "output" : "input",
+		"data-zone": String(o),
+		width: l.frame.width,
+		height: l.frame.height,
+		style: {
+			display: "block",
+			margin: "0 auto",
+			maxWidth: "100%",
+			maxHeight: ot,
+			border: `1px solid ${F.ui.tokens.borderSubtle}`
+		}
+	}) : /* @__PURE__ */ P.createElement("div", { style: {
+		padding: "24px 0",
+		textAlign: "center"
+	} }, /* @__PURE__ */ P.createElement(F.ui.Text, { tone: "muted" }, c("The zones appear here once the photo has rendered.")));
+}
+//#endregion
+//#region src/Panel.tsx
+var ct = "Point at the photo to read the zone under the pointer and light that zone up. Esc ends it.";
+function lt() {
+	let { useEffect: e, useRef: t, useState: n } = P, { Slider: r } = F.components, { Button: i, Stack: a } = F.ui, o = F.develop.useParamScope(), s = F.i18n.useT(), c = A(o.getParams()), [l, u] = n(null), [d, f] = n(!1), p = F.develop.useCanvasToolHeld(), m = Y(), h = o.maskId === null, g = t(p);
+	g.current = p;
+	let _ = (e) => {
+		u(e), e && f(e.upper);
+	}, v = h && p && m ? W(c.size, m.L).zone : null, y = h ? l ? {
+		zone: l.zone,
+		output: l.upper
+	} : v === null ? null : {
+		zone: v,
+		output: !1
+	} : null, b = c.zones.join(",");
+	return e(() => {
+		h && Ye(A(o.getParams()), y ? y.zone : null, y ? y.output : !1);
+	}, [
+		h,
+		y?.zone,
+		y?.output,
+		c.size,
+		b
+	]), e(() => () => {
+		h && (F.develop.setViewValues(null), g.current && F.develop.setCanvasTool(null));
+	}, [h]), /* @__PURE__ */ P.createElement(a, {
+		gap: 6,
+		style: h ? { padding: 12 } : void 0
+	}, h ? /* @__PURE__ */ P.createElement(st, {
+		params: c,
+		zone: y ? y.zone : -1,
+		output: v !== null && !l ? !1 : d
+	}) : null, /* @__PURE__ */ P.createElement(at, {
+		params: c,
+		onHover: _
+	}), /* @__PURE__ */ P.createElement(r, {
+		label: s("Zones"),
+		value: c.size,
+		min: 4,
+		max: 24,
+		step: 1,
+		defaultValue: 10,
+		onChange: (e) => o.setParams(k(ie(A(o.getParams()), e))),
+		onCommit: () => o.commit("Zones number of zones")
+	}), h ? /* @__PURE__ */ P.createElement(i, {
+		size: "sm",
+		active: p,
+		title: s(ct),
+		onClick: () => F.develop.setCanvasTool(p ? null : Me)
+	}, s("Read on image")) : null);
+}
+//#endregion
 //#region src/index.tsx
-var He = `${C}.panel`, $ = null;
-function Ue() {
-	let e = N.stores.useDevelopStore.getState();
+var ut = `${w}.panel`, $ = null;
+function dt() {
+	let e = F.stores.useDevelopStore.getState();
 	e.setDynParams(j()), e.commitEdit("Zones reset", { detail: "All settings" });
 }
-function We(e) {
-	fe(e), $ = e, e.registerProcessingStage(Ve()), e.registerPanel({
-		id: He,
+function ft(e) {
+	_e(e), $ = e, e.registerProcessingStage(Ue()), e.registerProcessingStage(Je()), e.registerPanel({
+		id: ut,
 		title: "Zones",
-		component: q,
+		component: lt,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: Ue,
+		onReset: dt,
 		mask: {
-			component: q,
-			owns: T.map(E)
+			component: lt,
+			owns: oe.map(E)
 		}
 	});
 }
-function Ge() {
+function pt() {
 	let e = $;
 	if (e) {
 		$ = null;
-		try {
-			e.unregisterProcessingStage(w);
+		for (let t of [T, Q]) try {
+			e.unregisterProcessingStage(t);
 		} catch (e) {
 			console.warn("[zones] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { He as PANEL_ID, We as activate, Ge as deactivate };
+export { ut as PANEL_ID, ft as activate, pt as deactivate };
 
 //# sourceMappingURL=index.js.map

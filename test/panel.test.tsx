@@ -7,11 +7,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { activate } from "../src/index";
-import { DEFAULT_PARAMS, NO_MARKER, zoneMap, type Params } from "../src/model";
+import { DEFAULT_PARAMS, NO_MARKER, lightnessOfLinear, mapLightness, mapping, zoneMap, type Params } from "../src/model";
 import { ZonesPanel } from "../src/Panel";
 import { bagPatch, readParams, resetPatch } from "../src/params";
+import { formatReading, readZone, zoneBand } from "../src/reading";
 import { React } from "../src/rt";
 import type { FloatFrame } from "../src/safelight";
+import { BAND_KEY } from "../src/view";
 import { BANDS_HEIGHT, BAR_WIDTH, REFERENCE_SPLIT } from "../src/ZoneBar";
 import { fakeApi } from "./support/fake-api";
 
@@ -299,5 +301,125 @@ describe("the preview", () => {
 
   it("uses the reference split for the bands", () => {
     expect(REFERENCE_SPLIT).toBe(0.3);
+  });
+});
+
+describe("the zone on the photo", () => {
+  it("lights the hovered zone on the photo, as the bar's band reads it, and clears it as the pointer leaves", async () => {
+    const p = withMarkers(10, { 5: 0.7 });
+    const { rig, bands, at } = setup(p);
+    await flush();
+    fireEvent.pointerMove(bands(), at(0.5, true));
+    expect(rig.viewValues.at(-1)).toEqual({ [BAND_KEY]: [...zoneBand(p, 4, true), 1, 0] });
+    fireEvent.pointerMove(bands(), at(0.8));
+    const map = zoneMap(p);
+    const zone = map.findIndex((v, k) => k < 9 && 0.8 >= v && 0.8 < map[k + 1]);
+    expect(rig.viewValues.at(-1)).toEqual({ [BAND_KEY]: [...zoneBand(p, zone, false), 1, 0] });
+    fireEvent.pointerLeave(bands());
+    expect(rig.viewValues.at(-1)).toBeNull();
+  });
+
+  it("clears the highlight when the panel closes", async () => {
+    const { rig, bands, at, view } = setup();
+    await flush();
+    fireEvent.pointerMove(bands(), at(0.5, true));
+    view.unmount();
+    expect(rig.viewValues.at(-1)).toBeNull();
+  });
+
+  it("leaves the photo alone from a mask's panel, whose zones are the mask's", () => {
+    const { rig, bands, at } = setup(DEFAULT_PARAMS, "mask-1");
+    fireEvent.pointerMove(bands(), at(0.5, true));
+    expect(rig.viewValues.filter((v) => v !== null)).toEqual([]);
+  });
+});
+
+describe("reading the photo", () => {
+  const button = () => screen.getByRole("button", { name: "Read on image" });
+
+  /** The tool's overlay over a photo laid out at the preview frame's own size,
+   *  with the pointer moved to frame pixel (x, y). */
+  function point(rig: ReturnType<typeof setup>["rig"], x: number, y: number) {
+    const tool = rig.canvasTool();
+    if (!tool) throw new Error("no canvas tool held");
+    act(() => rig.setImageRect({ x: 0, y: 0, w: 48, h: 32 }));
+    const overlay = render(<tool.overlay rect={{ x: 0, y: 0, w: 48, h: 32 }} />);
+    const surface = overlay.container.firstElementChild as HTMLElement;
+    rig.setFramePoint(() => ({ x: x + 0.5, y: y + 0.5 }));
+    fireEvent.pointerMove(surface, { clientX: 0, clientY: 0, pointerId: 1 });
+    return { overlay, surface };
+  }
+
+  /** The grey frame's lightness at column x. */
+  const lightnessAt = (x: number) => {
+    const v = 0.01 + (0.9 * x) / 48;
+    return lightnessOfLinear(v, v, v);
+  };
+
+  it("holds the canvas with a zoomable tool while the button is on, and lets it go when pressed again", () => {
+    const { rig } = setup();
+    expect(button().getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(button());
+    expect(rig.canvasTool()?.zoomable).toBe(true);
+    expect(button().getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button());
+    expect(rig.canvasTool()).toBeNull();
+  });
+
+  it("is a dock tool only: a mask's panel has no button", () => {
+    setup(DEFAULT_PARAMS, "mask-1");
+    expect(screen.queryByRole("button", { name: "Read on image" })).toBeNull();
+  });
+
+  it("lets the tool go when the panel closes", () => {
+    const { rig, view } = setup();
+    fireEvent.click(button());
+    view.unmount();
+    expect(rig.canvasTool()).toBeNull();
+  });
+
+  it("reads the zone under the pointer beside it, in numerals with the tenth", async () => {
+    const { rig } = setup();
+    await flush();
+    fireEvent.click(button());
+    point(rig, 20, 10);
+    const reading = formatReading(readZone(DEFAULT_PARAMS.size, lightnessAt(20)));
+    expect(screen.getByTestId("zones-reading").textContent).toBe(`Zone ${reading}`);
+  });
+
+  it("reads where the zone lands once the zones are moved", async () => {
+    const p = withMarkers(10, { 4: 0.6 });
+    const { rig } = setup(p);
+    await flush();
+    fireEvent.click(button());
+    point(rig, 20, 10);
+    const L = lightnessAt(20);
+    const from = formatReading(readZone(p.size, L));
+    const to = formatReading(readZone(p.size, mapLightness(mapping(p), L)));
+    expect(screen.getByTestId("zones-reading").textContent).toBe(`Zone ${from} → ${to}`);
+  });
+
+  it("lights the pointed zone in the preview and on the photo, and lets it go off the photo", async () => {
+    const p = withMarkers(10, { 4: 0.6 });
+    const { rig } = setup(p);
+    await flush();
+    fireEvent.click(button());
+    const { surface } = point(rig, 20, 10);
+    const zone = readZone(p.size, lightnessAt(20)).zone;
+    expect(screen.getByLabelText("Zone preview").getAttribute("data-zone")).toBe(String(zone));
+    expect(screen.getByLabelText("Zone preview").getAttribute("data-zones")).toBe("input");
+    expect(rig.viewValues.at(-1)).toEqual({ [BAND_KEY]: [...zoneBand(p, zone, false), 1, 0] });
+    fireEvent.pointerLeave(surface);
+    expect(screen.queryByTestId("zones-reading")).toBeNull();
+    expect(screen.getByLabelText("Zone preview").getAttribute("data-zone")).toBe("-1");
+    expect(rig.viewValues.at(-1)).toBeNull();
+  });
+
+  it("reads nothing off the photo", async () => {
+    const { rig } = setup();
+    await flush();
+    fireEvent.click(button());
+    point(rig, 60, 10);
+    expect(screen.queryByTestId("zones-reading")).toBeNull();
   });
 });

@@ -8,5 +8,9 @@
   "Zones drawn": "Gezeichnete Zonen",
   "Border {number}": "Grenze {number}",
   "The zones appear here once the photo has rendered.": "Die Zonen erscheinen hier, sobald das Foto gerendert ist.",
-  "Zone preview": "Zonenvorschau"
+  "Zone preview": "Zonenvorschau",
+  "Hover a zone to light it up on the photo": "Fahren Sie über eine Zone, um sie im Foto hervorzuheben",
+  "Read on image": "Im Bild ablesen",
+  "Point at the photo to read the zone under the pointer and light that zone up. Esc ends it.": "Zeigen Sie auf das Foto, um die Zone unter dem Zeiger abzulesen und diese Zone hervorzuheben. Esc beendet es.",
+  "Zone {reading}": "Zone {reading}"
 }

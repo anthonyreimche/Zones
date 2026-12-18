@@ -2,14 +2,16 @@
 //
 // The zone system: lightness divided into zones whose borders you move, each
 // zone's range of L* mapped linearly onto its new range. Registers the
-// display-adjust stage (stage.ts) and the Develop panel (Panel.tsx), which
-// also edits a mask's zones in the Masking panel.
+// display-adjust stage (stage.ts), the view's zone highlight (view.ts) and
+// the Develop panel (Panel.tsx), which also edits a mask's zones in the
+// Masking panel.
 
 import { ZonesPanel } from "./Panel";
 import { EXT_ID, PARAM_KEYS, STAGE_ID, qualified, resetPatch } from "./params";
 import { api, initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
 import { zonesStage } from "./stage";
+import { VIEW_STAGE_ID, viewStage } from "./view";
 
 export const PANEL_ID = `${EXT_ID}.panel`;
 
@@ -28,6 +30,7 @@ export function activate(host: SafelightAPI): void {
   // While no border holds a marker `active` is 0: the renderer leaves the
   // stage out, so an untouched photo renders bit for bit unchanged.
   host.registerProcessingStage(zonesStage());
+  host.registerProcessingStage(viewStage());
   host.registerPanel({
     id: PANEL_ID,
     title: "Zones",
@@ -45,9 +48,11 @@ export function deactivate(): void {
   activeHost = null;
   // A throw here would skip the host's sweep of this extension's
   // registrations, so a failure is logged instead.
-  try {
-    host.unregisterProcessingStage(STAGE_ID);
-  } catch (err) {
-    console.warn("[zones] deactivate failed:", err);
+  for (const id of [STAGE_ID, VIEW_STAGE_ID]) {
+    try {
+      host.unregisterProcessingStage(id);
+    } catch (err) {
+      console.warn("[zones] deactivate failed:", err);
+    }
   }
 }

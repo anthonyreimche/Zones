@@ -12,7 +12,8 @@
 // preview sampler use. `getParams` reads the bag as it is now, as the host's
 // does, which a drag faster than React's renders relies on. A test can open
 // the panel as a mask's (`maskId`), hand the preview a frame, stand in for
-// the host's framePoint.
+// the host's framePoint. The view values, the canvas tool and the canvas's
+// geometry are recorded and settable, for the zone highlight and the pointer.
 
 import * as React from "react";
 import { create } from "zustand";
@@ -20,6 +21,9 @@ import type { DevelopSource, SamplerDevelop } from "../../src/capture";
 import { EXT_ID } from "../../src/params";
 import type {
   DevelopParams,
+  ButtonProps,
+  CanvasTool,
+  DevelopOverlayState,
   FloatCaptureOptions,
   FloatFrame,
   PanelContribution,
@@ -41,8 +45,12 @@ interface FakeDevelop extends SamplerDevelop {
  *  thing; the develop store is the part of it the extension reads. */
 type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage" | "i18n"> & {
   components: Pick<SafelightAPI["components"], "Slider" | "MarkerStrip">;
-  develop: Pick<SafelightAPI["develop"], "useParamScope" | "renderPhotoFloatFrame" | "framePoint">;
-  ui: Pick<SafelightAPI["ui"], "Stack" | "Text" | "tokens">;
+  develop: Pick<
+    SafelightAPI["develop"],
+    "useParamScope" | "renderPhotoFloatFrame" | "framePoint" | "setViewValues" | "setCanvasTool" | "useCanvasToolHeld" | "useDevelopOverlay"
+  >;
+  ui: Pick<SafelightAPI["ui"], "Stack" | "Text" | "Button" | "tokens">;
+  cursors: Pick<SafelightAPI["cursors"], "resolve">;
   stores: { useDevelopStore: DevelopSource & { getState(): FakeDevelop } };
 };
 
@@ -76,6 +84,12 @@ export interface Rig {
   setFramePoint(point: FramePoint | null): void;
   /** Every key the extension asked api.i18n for, in any language. */
   asked: Set<string>;
+  /** Each setViewValues call's values, in order. */
+  viewValues: (Record<string, unknown> | null)[];
+  /** The canvas tool the extension holds, or null. */
+  canvasTool(): CanvasTool | null;
+  /** Where useDevelopOverlay says the photo sits. */
+  setImageRect(rect: DevelopOverlayState["imageRect"]): void;
 }
 
 export type FramePoint = SafelightAPI["develop"]["framePoint"];
@@ -144,6 +158,8 @@ export function fakeApi(
   let maskId: string | null = null;
   let framePoint: FramePoint | null = null;
   let nextSlider = 0;
+  const viewValues: (Record<string, unknown> | null)[] = [];
+  const canvas = create<{ tool: CanvasTool | null; imageRect: DevelopOverlayState["imageRect"] }>()(() => ({ tool: null, imageRect: null }));
 
   const offsetPoint: FramePoint = (el, x, y) => {
     const r = el.getBoundingClientRect();
@@ -256,11 +272,33 @@ export function fakeApi(
         return floatFrame;
       },
       framePoint: (el, x, y) => (framePoint ?? offsetPoint)(el, x, y),
+      setViewValues: (values) => void viewValues.push(values),
+      setCanvasTool: (tool) => canvas.setState({ tool }),
+      useCanvasToolHeld: () => canvas((s) => s.tool !== null),
+      useDevelopOverlay: () => {
+        const imageRect = canvas((s) => s.imageRect);
+        const state: DevelopOverlayState = {
+          rect: imageRect,
+          imageRect,
+          nonce: 0,
+          toScreen: null,
+          toImage: null,
+          radiusToScreen: null,
+          radiusToImage: null,
+          region: null,
+          imageAspect: 1.5,
+          zoomScale: 1,
+        };
+        return state;
+      },
     },
+    cursors: { resolve: (token) => token },
     ui: {
       Stack: (props: StackProps) => React.createElement("div", { "data-stack": "", style: props.style }, props.children),
       Text: (props: TextProps) =>
         React.createElement("span", { "data-text-tone": props.tone ?? "primary", "data-text-size": props.size ?? "sm" }, props.children),
+      Button: ({ active, variant, size, full, ...rest }: ButtonProps) =>
+        React.createElement("button", { ...rest, "data-kit": "Button", "data-variant": variant ?? "secondary", "data-size": size ?? "md", "data-full": full ? "" : undefined, "aria-pressed": active }),
       tokens: TOKENS,
     },
     stores: { useDevelopStore: develop },
@@ -281,6 +319,9 @@ export function fakeApi(
     floatRenders,
     setFramePoint: (point) => void (framePoint = point),
     asked,
+    viewValues,
+    canvasTool: () => canvas.getState().tool,
+    setImageRect: (imageRect) => canvas.setState({ imageRect }),
     markerStrip: (label) => {
       const props = markerStripProps.get(label);
       if (!props) throw new Error(`no marker strip "${label}"`);

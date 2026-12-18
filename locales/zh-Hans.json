@@ -8,5 +8,9 @@
   "Zones drawn": "区域图",
   "Border {number}": "边界 {number}",
   "The zones appear here once the photo has rendered.": "照片渲染完成后，区域将显示在这里。",
-  "Zone preview": "区域预览"
+  "Zone preview": "区域预览",
+  "Hover a zone to light it up on the photo": "将指针悬停在某个区域上，即可在照片上突出显示该区域",
+  "Read on image": "在图像上读取",
+  "Point at the photo to read the zone under the pointer and light that zone up. Esc ends it.": "指向照片，读取指针下方所在的区域并突出显示该区域。按 Esc 结束。",
+  "Zone {reading}": "区域 {reading}"
 }
