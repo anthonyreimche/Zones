@@ -12,5 +12,7 @@
   "Hover a zone to light it up on the photo": "將指標停留在某個區域上，即可在相片上突顯該區域",
   "Read on image": "在影像上讀取",
   "Point at the photo to read the zone under the pointer and light that zone up. Esc ends it.": "指向相片，讀取指標下方所在的區域並突顯該區域。按 Esc 結束。",
-  "Zone {reading}": "區域 {reading}"
+  "Zone {reading}": "區域 {reading}",
+  "Zones to start with": "起始區域數",
+  "How many zones Zones starts with on a photo or mask you haven't used it on, counted as its Zones slider counts them: 12 gives zones 0 to X. Photos and masks you have used it on keep the zones they have.": "在尚未使用過「區域」的相片或遮色片上，「區域」起始時的區域數量，計數方式與其「區域」滑桿相同：12 對應區域 0 到 X。已使用過它的相片和遮色片會保留各自的區域。"
 }

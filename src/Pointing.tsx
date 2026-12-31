@@ -8,10 +8,11 @@
 
 import type { PointerEvent } from "react";
 import { mapLightness, mapping } from "./model";
-import { readParams } from "./params";
+import { editParams } from "./params";
 import { usePreviewSource, type PreviewSource } from "./capture";
 import { formatReading, readZone } from "./reading";
 import { React, api } from "./rt";
+import { useStartSize } from "./settings";
 import type { CanvasTool, OverlayPoint, OverlayRect, OverlayRect2 } from "./safelight";
 
 export interface Pointed {
@@ -52,7 +53,7 @@ export function lightnessAt(source: PreviewSource, imageRect: OverlayRect, at: O
 function Readout({ at, L }: Pointed) {
   const t = api.i18n.useT();
   const tokens = api.ui.tokens;
-  const p = readParams(api.stores.useDevelopStore((s) => s.paramBag));
+  const p = editParams(api.stores.useDevelopStore((s) => s.paramBag), useStartSize());
   const from = formatReading(readZone(p.size, L));
   const to = formatReading(readZone(p.size, mapLightness(mapping(p), L)));
   const reading = from === to ? from : `${from} → ${to}`;

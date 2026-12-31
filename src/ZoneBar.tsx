@@ -14,8 +14,9 @@
 import type { KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { dragBorder, grabBorder, hoverZone, nearestBorder, nudgeBorder, placeMarker, removeMarker, stepSize } from "./edit";
 import { NO_MARKER, zoneMap, type Params } from "./model";
-import { bagPatch, readParams } from "./params";
+import { bagPatch, editParams } from "./params";
 import { React, api } from "./rt";
+import { startSize } from "./settings";
 
 /** The bands' starting width in layout pixels, until it is measured. */
 export const BAR_WIDTH = 252;
@@ -122,7 +123,7 @@ export function ZoneBar(props: { params: Params; onHover(hover: Hover | null): v
   const gesture = useRef({ placed: false, moved: false, border: 0 });
   const values = zoneMap(p).slice(1, p.size - 1);
 
-  const live = () => readParams(scopeRef.current.getParams());
+  const live = () => editParams(scopeRef.current.getParams(), startSize());
   const write = (next: Params) => scopeRef.current.setParams(bagPatch(next));
   const commit = (what: string, detail?: string) => scopeRef.current.commit(`Zones ${what}`, detail === undefined ? undefined : { detail });
   const borderAt = (border: number) => `Border ${border} at ${lightness(zoneMap(live())[border])}`;

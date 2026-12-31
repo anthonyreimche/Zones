@@ -31,6 +31,7 @@ import type {
   ProcessingStageContribution,
   MarkerStripProps,
   SafelightAPI,
+  SettingsContribution,
   SliderProps,
   StackProps,
   TextProps,
@@ -43,7 +44,7 @@ interface FakeDevelop extends SamplerDevelop {
 
 /** The members of SafelightAPI this fake implements, typed against the real
  *  thing; the develop store is the part of it the extension reads. */
-type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage" | "i18n"> & {
+type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "unregisterProcessingStage" | "registerSettings" | "settings" | "i18n"> & {
   components: Pick<SafelightAPI["components"], "Slider" | "MarkerStrip">;
   develop: Pick<
     SafelightAPI["develop"],
@@ -88,6 +89,13 @@ export interface Rig {
   viewValues: (Record<string, unknown> | null)[];
   /** The canvas tool the extension holds, or null. */
   canvasTool(): CanvasTool | null;
+  /** The Preferences sections registered. */
+  sections: SettingsContribution[];
+  /** Stores a preference, as Preferences does. */
+  setPref(key: string, value: unknown): void;
+  /** Adds the panel to a mask, or resets it there: core writes each owned
+   *  value's registered default into the scope's bag. */
+  seedMask(): void;
   /** Where useDevelopOverlay says the photo sits. */
   setImageRect(rect: DevelopOverlayState["imageRect"]): void;
 }
@@ -138,7 +146,7 @@ const fill = (text: string, values?: Readonly<Record<string, string | number>>):
  *  extension's locale file for it. */
 export function fakeApi(
   initial: Record<string, unknown> = {},
-  { language = "en", messages = {} as Record<string, string> } = {},
+  { language = "en", messages = {} as Record<string, string>, prefs = {} as Record<string, unknown> } = {},
 ): Rig {
   const asked = new Set<string>();
   const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
@@ -150,6 +158,13 @@ export function fakeApi(
   const commits: string[] = [];
   const details: string[] = [];
   const unregistered: string[] = [];
+  const sections: SettingsContribution[] = [];
+  const stored: Record<string, unknown> = { ...prefs };
+  const settingsListeners = new Set<(key: string, value: unknown) => void>();
+  const setPref = (key: string, value: unknown) => {
+    stored[key] = value;
+    for (const listener of settingsListeners) listener(key, value);
+  };
   const floatRenders: FloatRender[] = [];
   const defaults = new Map<string, unknown>();
   const sliderProps = new Map<number, SliderProps>();
@@ -255,8 +270,18 @@ export function fakeApi(
     registerProcessingStage: (c) => {
       stages.push(c);
       for (const u of c.uniforms) defaults.set(`${c.id}.${u.key}`, u.default);
+      for (const d of c.dataKeys ?? []) if (typeof d !== "string") defaults.set(d.key.startsWith(`${c.id}.`) ? d.key : `${c.id}.${d.key}`, d.default);
     },
     unregisterProcessingStage: (id) => void unregistered.push(id),
+    registerSettings: (c) => void sections.push(c),
+    settings: {
+      get: <T,>(key: string, fallback: T) => (key in stored ? (stored[key] as T) : fallback),
+      set: setPref,
+      onChange: (listener) => {
+        settingsListeners.add(listener);
+        return () => void settingsListeners.delete(listener);
+      },
+    },
     i18n: {
       t,
       useT: () => t,
@@ -318,6 +343,9 @@ export function fakeApi(
     setFloatFrame: (frame) => void (floatFrame = frame),
     floatRenders,
     setFramePoint: (point) => void (framePoint = point),
+    sections,
+    setPref,
+    seedMask: () => setBag(Object.fromEntries((panels[0].mask?.owns ?? []).map((key) => [key, defaults.get(key)]))),
     asked,
     viewValues,
     canvasTool: () => canvas.getState().tool,

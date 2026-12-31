@@ -12,7 +12,7 @@
 // same way. Version 1 photos hand `c` clipped, which the same path reads as
 // it is.
 //
-// The zone lines depend on the params alone: bagPatch solves them on the CPU
+// The zone lines depend on the params alone: bagValues solves them on the CPU
 // in single precision, as commit_params does, and the shader only looks its
 // zone up. While no border holds a marker `active` is 0: the renderer leaves
 // the stage out, and where it is in the program (a mask's copy, a build
@@ -32,7 +32,7 @@ import {
   SRGB_TO_XYZ_D50,
   XYZ_D50_TO_SRGB,
 } from "./model";
-import { MAP_ROWS, PARAM_KEYS, STAGE_ID, ZONE_ROWS, bagPatch, qualified, readParams, type ParamKey } from "./params";
+import { MAP_ROWS, PARAM_KEYS, STAGE_ID, UNTOUCHED, ZONE_ROWS, bagValues, qualified, readParams, type ParamKey } from "./params";
 
 /** A GLSL float literal at full single precision, always with a decimal point
  *  (GLSL ES never promotes an integer literal to float). */
@@ -123,7 +123,7 @@ const LABELS: Record<ParamKey, string> = {
 };
 
 function uniforms(): UniformDeclaration[] {
-  const defaults = bagPatch(DEFAULT_PARAMS);
+  const defaults = bagValues(DEFAULT_PARAMS);
   return PARAM_KEYS.map((key): UniformDeclaration => {
     const value = defaults[qualified(key)];
     const label = LABELS[key];
@@ -144,12 +144,14 @@ export function zonesStage(): ProcessingStageContribution {
     glsl: INLINE,
     helpers: HELPERS,
     uniforms: uniforms(),
+    // Described with a default so core writes it into a mask Zones is added to.
+    dataKeys: [{ key: UNTOUCHED, glslType: "bool", default: true, label: "untouched" }],
     presetScope: "global",
     // A mask's copy runs at the defaults until one of its borders gets a
     // marker, so the gate keeps an untouched mask bit-exact too.
     mask: { maskable: true },
     computeUniforms: ({ paramBag }) => {
-      const patch = bagPatch(readParams(paramBag));
+      const patch = bagValues(readParams(paramBag));
       return Object.fromEntries(DERIVED_KEYS.map((key) => [key, patch[qualified(key)]])) as Record<string, number | number[]>;
     },
     dormantWhen: { active: 0 },

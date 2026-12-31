@@ -7,9 +7,10 @@
 // Masking panel.
 
 import { ZonesPanel } from "./Panel";
-import { EXT_ID, PARAM_KEYS, STAGE_ID, qualified, resetPatch } from "./params";
+import { EXT_ID, PARAM_KEYS, STAGE_ID, UNTOUCHED, qualified, resetPatch } from "./params";
 import { api, initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
+import { SETTINGS } from "./settings";
 import { zonesStage } from "./stage";
 import { VIEW_STAGE_ID, viewStage } from "./view";
 
@@ -31,6 +32,7 @@ export function activate(host: SafelightAPI): void {
   // stage out, so an untouched photo renders bit for bit unchanged.
   host.registerProcessingStage(zonesStage());
   host.registerProcessingStage(viewStage());
+  host.registerSettings(SETTINGS);
   host.registerPanel({
     id: PANEL_ID,
     title: "Zones",
@@ -38,7 +40,7 @@ export function activate(host: SafelightAPI): void {
     defaultDock: { module: "develop", direction: "right", width: 268 },
     modules: ["develop"],
     onReset: reset,
-    mask: { component: ZonesPanel, owns: PARAM_KEYS.map(qualified) },
+    mask: { component: ZonesPanel, owns: [...PARAM_KEYS.map(qualified), UNTOUCHED] },
   });
 }
 

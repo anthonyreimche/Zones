@@ -3,14 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, MAX_ZONES, NO_MARKER, ZONE_SLOTS, mapping, type Params } from "../src/model";
-import { EXT_ID, MAP_ROWS, PARAM_KEYS, STAGE_ID, ZONE_ROWS, bagPatch, qualified, readParams, resetPatch } from "../src/params";
+import { EXT_ID, MAP_ROWS, PARAM_KEYS, STAGE_ID, UNTOUCHED, ZONE_ROWS, bagPatch, qualified, readParams, resetPatch } from "../src/params";
 
 const lifted: Params = { size: 10, zones: DEFAULT_PARAMS.zones.map((v, k) => (k === 5 ? 0.65 : v)) };
 
 describe("bagPatch", () => {
   it("writes every key under the stage's id", () => {
     expect(STAGE_ID).toBe(`${EXT_ID}.lab`);
-    expect(Object.keys(bagPatch(lifted)).sort()).toEqual(PARAM_KEYS.map(qualified).sort());
+    expect(Object.keys(bagPatch(lifted)).sort()).toEqual([...PARAM_KEYS.map(qualified), UNTOUCHED].sort());
   });
 
   it("writes the params and commit_params' precomputed lines", () => {
@@ -38,7 +38,7 @@ describe("bagPatch", () => {
   });
 
   it("resets to the defaults", () => {
-    expect(resetPatch()).toEqual(bagPatch(DEFAULT_PARAMS));
+    expect(resetPatch()).toEqual({ ...bagPatch(DEFAULT_PARAMS), [UNTOUCHED]: true });
   });
 });
 

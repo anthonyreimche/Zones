@@ -12,11 +12,12 @@
 // tone's zone before the zones move it, as the bar's lower band shows it.
 
 import { setSize } from "./edit";
-import { DEFAULT_SIZE, MAX_SIZE, MIN_SIZE } from "./model";
-import { bagPatch, readParams } from "./params";
+import { MAX_SIZE, MIN_SIZE } from "./model";
+import { bagPatch, editParams } from "./params";
 import { POINTING_TOOL, usePointed } from "./Pointing";
 import { readZone } from "./reading";
 import { React, api } from "./rt";
+import { startSize, useStartSize } from "./settings";
 import { showZone } from "./view";
 import { ZoneBar, type Hover } from "./ZoneBar";
 import { ZonePreview } from "./ZonePreview";
@@ -29,7 +30,8 @@ export function ZonesPanel() {
   const { Button, Stack } = api.ui;
   const scope = api.develop.useParamScope();
   const t = api.i18n.useT();
-  const p = readParams(scope.getParams());
+  const start = useStartSize();
+  const p = editParams(scope.getParams(), start);
   const [hover, setHover] = useState<Hover | null>(null);
   const [output, setOutput] = useState(false);
   const held = api.develop.useCanvasToolHeld();
@@ -48,7 +50,7 @@ export function ZonesPanel() {
   const markers = p.zones.join(",");
 
   useEffect(() => {
-    if (dock) showZone(readParams(scope.getParams()), lit ? lit.zone : null, lit ? lit.output : false);
+    if (dock) showZone(editParams(scope.getParams(), start), lit ? lit.zone : null, lit ? lit.output : false);
   }, [dock, lit?.zone, lit?.output, p.size, markers]);
 
   useEffect(
@@ -71,8 +73,8 @@ export function ZonesPanel() {
         min={MIN_SIZE}
         max={MAX_SIZE}
         step={1}
-        defaultValue={DEFAULT_SIZE}
-        onChange={(v) => scope.setParams(bagPatch(setSize(readParams(scope.getParams()), v)))}
+        defaultValue={start}
+        onChange={(v) => scope.setParams(bagPatch(setSize(editParams(scope.getParams(), startSize()), v)))}
         onCommit={() => scope.commit("Zones number of zones")}
       />
       {dock ? (

@@ -8,7 +8,7 @@ import pkg from "../package.json";
 import { PANEL_ID, activate, deactivate } from "../src/index";
 import { ZonesPanel } from "../src/Panel";
 import { DEFAULT_PARAMS } from "../src/model";
-import { EXT_ID, PARAM_KEYS, STAGE_ID, bagPatch, qualified } from "../src/params";
+import { EXT_ID, PARAM_KEYS, STAGE_ID, UNTOUCHED, bagPatch, qualified } from "../src/params";
 import { VIEW_STAGE_ID } from "../src/view";
 import { fakeApi } from "./support/fake-api";
 
@@ -28,7 +28,7 @@ describe("activate", () => {
       title: "Zones",
       component: ZonesPanel,
       defaultDock: { module: "develop", direction: "right" },
-      mask: { component: ZonesPanel, owns: PARAM_KEYS.map(qualified) },
+      mask: { component: ZonesPanel, owns: [...PARAM_KEYS.map(qualified), UNTOUCHED] },
     });
   });
 
@@ -60,9 +60,9 @@ describe("activate", () => {
 });
 
 describe("the manifest", () => {
-  it("is version 1.3.0 in both files, GPL-3.0-or-later, from its own repository", () => {
-    expect(manifest.version).toBe("1.3.0");
-    expect(pkg.version).toBe("1.3.0");
+  it("is version 1.4.0 in both files, GPL-3.0-or-later, from its own repository", () => {
+    expect(manifest.version).toBe("1.4.0");
+    expect(pkg.version).toBe("1.4.0");
     expect(manifest.license).toBe("GPL-3.0-or-later");
     expect(pkg.license).toBe("GPL-3.0-or-later");
     expect(manifest.repository).toBe("anthonyreimche/Zones");

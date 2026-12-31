@@ -7,15 +7,19 @@
 // bagPatch, so presets, copy and paste and masks carry lines that match the
 // markers beside them. A value of the wrong type or out of range reads as its
 // default, key by key, as the GPU binds it.
+//
+// The number of zones a photo or mask starts with is a preference
+// (settings.tsx), which only editParams applies. The registered default stays
+// DEFAULT_SIZE: it is what an edit that stores borders without a number means,
+// and what everything that renders reads.
 
 import {
   DEFAULT_PARAMS,
-  MAX_SIZE,
   MAX_ZONES,
-  MIN_SIZE,
   NO_MARKER,
   ZONE_SLOTS,
   isIdle,
+  isSize,
   mapping,
   type Params,
 } from "./model";
@@ -27,6 +31,11 @@ export const PARAM_KEYS = ["size", "zones", "active", "rzscale", "zoneMap"] as c
 export type ParamKey = (typeof PARAM_KEYS)[number];
 
 export const qualified = (key: ParamKey): string => `${STAGE_ID}.${key}`;
+
+/** True in a scope Zones was only added to or reset in, so far. Core writes it
+ *  into a mask with the other defaults; the first edit clears it. A photo or
+ *  mask saved before 1.4.0 never holds it. */
+export const UNTOUCHED = `${STAGE_ID}.untouched`;
 
 type BagValue = number | number[];
 
@@ -47,7 +56,8 @@ export function zoneMapArray(p: Params): number[] {
 const zoneArray = (p: Params): number[] =>
   Array.from({ length: 4 * ZONE_ROWS }, (_, k) => (k < ZONE_SLOTS ? p.zones[k] : NO_MARKER));
 
-export function bagPatch(p: Params): Record<string, BagValue> {
+/** The params with the lines the shader reads. */
+export function bagValues(p: Params): Record<string, BagValue> {
   return {
     [qualified("size")]: p.size,
     [qualified("zones")]: zoneArray(p),
@@ -59,17 +69,33 @@ export function bagPatch(p: Params): Record<string, BagValue> {
 
 const isMarker = (v: unknown): v is number => v === NO_MARKER || (typeof v === "number" && v >= 0 && v <= 1);
 
-function readSize(v: unknown): number {
-  return typeof v === "number" && Number.isInteger(v) && v >= MIN_SIZE && v <= MAX_SIZE ? v : DEFAULT_PARAMS.size;
-}
+const readSize = (v: unknown): number => (isSize(v) ? v : DEFAULT_PARAMS.size);
 
 function readZones(v: unknown): number[] {
   return Array.isArray(v) && v.length === 4 * ZONE_ROWS && v.every(isMarker) ? v.slice(0, ZONE_SLOTS) : [...DEFAULT_PARAMS.zones];
 }
 
-/** `bag` is the host's untyped per-photo bag (any extension writes to it). */
+/** The params as they render. `bag` is the host's untyped per-photo bag (any
+ *  extension writes to it). */
 export function readParams(bag: Readonly<Record<string, unknown>>): Params {
   return { size: readSize(bag[qualified("size")]), zones: readZones(bag[qualified("zones")]) };
 }
 
-export const resetPatch = (): Record<string, BagValue> => bagPatch(DEFAULT_PARAMS);
+/** A look pasted over an untouched scope can leave its flag standing, so the
+ *  flag counts only beside the defaults it was written with. */
+function isUntouched(bag: Readonly<Record<string, unknown>>): boolean {
+  if (bag[qualified("size")] === undefined && bag[qualified("zones")] === undefined) return true;
+  const p = readParams(bag);
+  return bag[UNTOUCHED] === true && p.size === DEFAULT_PARAMS.size && p.zones.every((z) => z === NO_MARKER);
+}
+
+/** The params as the panel shows and edits them: `start` zones, none moved,
+ *  where Zones hasn't been used, else as they render. */
+export function editParams(bag: Readonly<Record<string, unknown>>, start: number): Params {
+  return isUntouched(bag) ? { ...DEFAULT_PARAMS, size: start } : readParams(bag);
+}
+
+/** What an edit writes. */
+export const bagPatch = (p: Params): Record<string, unknown> => ({ ...bagValues(p), [UNTOUCHED]: undefined });
+
+export const resetPatch = (): Record<string, BagValue | true> => ({ ...bagValues(DEFAULT_PARAMS), [UNTOUCHED]: true });

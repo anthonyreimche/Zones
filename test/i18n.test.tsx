@@ -43,6 +43,10 @@ async function shownKeys(): Promise<Set<string>> {
   activate(idle.api);
   for (const p of idle.panels) keys.add(p.title);
   render(<ZonesPanel />);
+  for (const { title, component: Section } of idle.sections) {
+    if (title) keys.add(title);
+    if (Section) render(<Section />);
+  }
   cleanup();
 
   const rendered = fakeApi(marked);

@@ -33,6 +33,8 @@ export const DEFAULT_PARAMS: Params = {
   zones: Array.from({ length: ZONE_SLOTS }, () => NO_MARKER),
 };
 
+export const isSize = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= MIN_SIZE && v <= MAX_SIZE;
+
 export type Vec3 = [number, number, number];
 
 /** True while no interior border holds a marker: the map is the identity

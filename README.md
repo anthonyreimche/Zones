@@ -37,6 +37,10 @@ A posterized preview shows which parts of the photo sit in which zone.
   - The first and last borders, black and white, never move.
 - **Zones** sets the number of zone borders, the same as scrolling over the
   bar.
+- **Preferences ▸ Extensions ▸ Zones ▸ Zones to start with** sets the number
+  the Zones slider starts at (10, until you change it) on a photo or mask you
+  haven't used Zones on, and after a reset. Photos and masks you have used it
+  on keep the zones they have.
 - **Reset** from the panel's dock header menu.
 - **In masks:** add Zones to a mask from the Masking panel's Adjust tab to
   remap the zones inside that mask only. The mask's panel has the bar and
