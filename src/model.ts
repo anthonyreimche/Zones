@@ -20,6 +20,12 @@ export const NO_MARKER = -1;
 /** The most zones: one fewer than borders. */
 export const MAX_ZONES = MAX_SIZE - 1;
 
+/** The number of zones between `size` borders. Edits and preferences store
+ *  borders; the interface shows and takes zones. */
+export const zonesOf = (size: number): number => size - 1;
+/** The number of borders around `zones` zones. */
+export const bordersOf = (zones: number): number => zones + 1;
+
 export interface Params {
   /** The number of zone borders, MIN_SIZE to MAX_SIZE; there is one zone fewer. */
   size: number;

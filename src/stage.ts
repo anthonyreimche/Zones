@@ -20,7 +20,7 @@
 // no-op. Every constant is formatted from the model's numbers, so the shader
 // and the CPU reference cannot drift.
 
-import type { GlslType, ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
 import {
   D50_WHITE,
   DEFAULT_PARAMS,
@@ -31,6 +31,7 @@ import {
   MIN_SIZE,
   SRGB_TO_XYZ_D50,
   XYZ_D50_TO_SRGB,
+  zonesOf,
 } from "./model";
 import { MAP_ROWS, PARAM_KEYS, STAGE_ID, UNTOUCHED, ZONE_ROWS, bagValues, qualified, readParams, type ParamKey } from "./params";
 
@@ -104,10 +105,10 @@ const INLINE = `
 }
 `;
 
-type Scalar = { glslType: GlslType; range: { min: number; max: number; step?: number } };
+type Scalar = Required<Pick<UniformDeclaration, "range">> & Pick<UniformDeclaration, "glslType" | "display">;
 
 const SCALARS: Partial<Record<ParamKey, Scalar>> = {
-  size: { glslType: "int", range: { min: MIN_SIZE, max: MAX_SIZE, step: 1 } },
+  size: { glslType: "int", range: { min: MIN_SIZE, max: MAX_SIZE, step: 1 }, display: { offset: zonesOf(0) } },
   active: { glslType: "int", range: { min: 0, max: 1, step: 1 } },
   rzscale: { glslType: "float", range: { min: 0, max: 1 } },
 };
@@ -129,7 +130,7 @@ function uniforms(): UniformDeclaration[] {
     const label = LABELS[key];
     const computed = DERIVED_KEYS.includes(key);
     const scalar = SCALARS[key];
-    if (scalar) return { key, glslType: scalar.glslType, default: value, label, range: scalar.range, ...(computed && { computed }) };
+    if (scalar) return { key, ...scalar, default: value, label, ...(computed && { computed }) };
     return { key, glslType: "vec4", length: key === "zones" ? ZONE_ROWS : MAP_ROWS, default: value, label, ...(computed && { computed }) };
   });
 }

@@ -219,11 +219,18 @@ describe("the zone bar", () => {
 });
 
 describe("the Zones slider", () => {
+  it("counts the zones the bar draws", () => {
+    const drawn = recordBands();
+    const { rig, view } = setup(withMarkers(12, { 4: 0.45 }));
+    expect(rig.sliders(view.container)[0].value).toBe(11);
+    expect(new Set(drawn.styles).size).toBe(11);
+  });
+
   it("sets the count as that many wheel steps would, and commits on release", () => {
     const { rig, view, params } = setup(withMarkers(10, { 3: 0.3, 11: 0.97 }));
     const slider = rig.sliders(view.container)[0];
-    expect(slider).toMatchObject({ label: "Zones", value: 10, min: 4, max: 24, step: 1, defaultValue: 10 });
-    act(() => slider.onChange(12));
+    expect(slider).toMatchObject({ label: "Zones", value: 9, min: 3, max: 23, step: 1, defaultValue: 9 });
+    act(() => slider.onChange(11));
     expect(params().size).toBe(12);
     expect(params().zones[11]).toBe(NO_MARKER);
     expect(params().zones[3]).toBe(0.3);

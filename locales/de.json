@@ -14,5 +14,5 @@
   "Point at the photo to read the zone under the pointer and light that zone up. Esc ends it.": "Zeigen Sie auf das Foto, um die Zone unter dem Zeiger abzulesen und diese Zone hervorzuheben. Esc beendet es.",
   "Zone {reading}": "Zone {reading}",
   "Zones to start with": "Zonen zu Beginn",
-  "How many zones Zones starts with on a photo or mask you haven't used it on, counted as its Zones slider counts them: 12 gives zones 0 to X. Photos and masks you have used it on keep the zones they have.": "Mit wie vielen Zonen „Zonen“ bei einem Foto oder einer Maske beginnt, wo Sie es noch nicht verwendet haben, gezählt wie am Regler „Zonen“: 12 ergibt die Zonen 0 bis X. Fotos und Masken, bei denen Sie es verwendet haben, behalten ihre Zonen."
+  "How many zones Zones starts with on a photo or mask you haven't used it on. Photos and masks you have used it on keep the zones they have.": "Mit wie vielen Zonen „Zonen“ bei einem Foto oder einer Maske beginnt, wo Sie es noch nicht verwendet haben. Fotos und Masken, bei denen Sie es verwendet haben, behalten ihre Zonen."
 }

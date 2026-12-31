@@ -20,13 +20,13 @@ history, is a valid reference for the real module.
 
 ## What it does
 
-The zone system divides lightness L* (0 to 100) into *n* equal **zones**
-(Ansel Adams' zones, 10 by default), and lets you move the borders between
-them. Each zone's range of L* is then mapped linearly onto its new range:
-moving a border up stretches the zone below it and compresses the zone above,
-which brightens the tones around it; moving it down darkens them. Borders you
-haven't placed stay spread evenly between the ones you have. The first border
-(black, L* 0) and the last (white, L* 100) never move.
+The zone system divides lightness L* (0 to 100) into equal **zones** (Ansel
+Adams' zones, 9 by default, between 10 borders), and lets you move the borders
+between them. Each zone's range of L* is then mapped linearly onto its new
+range: moving a border up stretches the zone below it and compresses the zone
+above, which brightens the tones around it; moving it down darkens them.
+Borders you haven't placed stay spread evenly between the ones you have. The
+first border (black, L* 0) and the last (white, L* 100) never move.
 
 It is a piecewise-linear tone curve on L* with movable knots, applied as a
 multiplier to the whole Lab pixel, so chroma scales with lightness and the
@@ -142,11 +142,16 @@ One more bag key isn't a uniform: `untouched` (`bool`, default true, a
 described data key), which marks a scope Zones was only added to or reset in.
 Core writes it into a mask with the other defaults, a reset writes it, and
 every edit clears it. The preference for the number of zones to start with
-(`startSize`) shows only where the bag holds neither `size` nor `zones`, or
-holds `untouched` beside the default ones. Such a scope has no border placed,
-so the preference never reaches a render; the first edit stores the number it
-started from. The registered default of `size` stays 10 whatever the
-preference, which is what an edit without a stored number means.
+(`startSize`, stored in borders as `size` is) shows only where the bag holds
+neither `size` nor `zones`, or holds `untouched` beside the default ones. Such
+a scope has no border placed, so the preference never reaches a render; the
+first edit stores the number it started from. The registered default of `size`
+stays 10 whatever the preference, which is what an edit without a stored number
+means.
+
+`size` and `startSize` count borders, as the original's param does. Every
+number shown or typed counts zones, *n − 1*: the Zones slider, the preference
+and, through the uniform's `display`, History and other tools that list it.
 
 Every writer goes through `bagPatch(params)`, so the derived values always
 match the markers beside them. A bag value of the wrong type or range reads as
@@ -175,9 +180,9 @@ which measures the whole photo, is hidden there.
 - The **zone bar**, darktable's drawing and gestures as above. Drags write
   live and commit on release, so a gesture is one undo step. Pressing an end
   border does nothing (see below).
-- A **Zones** slider for *n* (4 to 24), besides the wheel on the bar, so the
-  count can be found and typed. It changes *n* exactly as one wheel step at a
-  time would (`zone[old n]` cleared at each step).
+- A **Zones** slider for the number of zones, *n − 1* (3 to 23), besides the
+  wheel on the bar, so the count can be found and typed. It changes *n* exactly
+  as one wheel step at a time would (`zone[old n]` cleared at each step).
 - Reset from the panel header's menu.
 
 UI text has no other program's name, in Canadian spelling.

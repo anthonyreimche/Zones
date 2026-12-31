@@ -49,6 +49,11 @@ describe("zonesStage", () => {
     expect(flagged).toEqual(["active", "rzscale", "zoneMap"]);
   });
 
+  it("lists the number of zones, one fewer than the borders it stores, where History and other tools show it", () => {
+    const size = stage.uniforms.find((u) => u.key === "size");
+    expect(size).toMatchObject({ label: "zones", default: 10, range: { min: 4, max: 24, step: 1 }, display: { offset: -1 } });
+  });
+
   it("types the uniforms as the shader reads them, packed four floats a row", () => {
     const types = Object.fromEntries(stage.uniforms.map((u) => [u.key, [u.glslType, u.length]]));
     expect(types).toEqual({

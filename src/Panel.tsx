@@ -12,7 +12,7 @@
 // tone's zone before the zones move it, as the bar's lower band shows it.
 
 import { setSize } from "./edit";
-import { MAX_SIZE, MIN_SIZE } from "./model";
+import { MAX_SIZE, MIN_SIZE, bordersOf, zonesOf } from "./model";
 import { bagPatch, editParams } from "./params";
 import { POINTING_TOOL, usePointed } from "./Pointing";
 import { readZone } from "./reading";
@@ -69,12 +69,12 @@ export function ZonesPanel() {
       <ZoneBar params={p} onHover={onHover} />
       <Slider
         label={t("Zones")}
-        value={p.size}
-        min={MIN_SIZE}
-        max={MAX_SIZE}
+        value={zonesOf(p.size)}
+        min={zonesOf(MIN_SIZE)}
+        max={zonesOf(MAX_SIZE)}
         step={1}
-        defaultValue={start}
-        onChange={(v) => scope.setParams(bagPatch(setSize(editParams(scope.getParams(), startSize()), v)))}
+        defaultValue={zonesOf(start)}
+        onChange={(v) => scope.setParams(bagPatch(setSize(editParams(scope.getParams(), startSize()), bordersOf(v))))}
         onCommit={() => scope.commit("Zones number of zones")}
       />
       {dock ? (

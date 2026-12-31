@@ -1,7 +1,7 @@
 # Zones for Safelight
 
 A [Safelight](https://github.com/anthonyreimche/SafeLight) extension: the
-**zone system**. Lightness is divided into zones, ten by default, like the
+**zone system**. Lightness is divided into zones, nine by default, like the
 zones of Ansel Adams' system, and you move the borders between them. Each
 zone's tones are then spread in a straight line over its new range: raise a
 border and the tones below it get brighter, lower it and they get darker.
@@ -20,8 +20,8 @@ A posterized preview shows which parts of the photo sit in which zone.
   numerals with the tenth of the zone: `Zone V.4`, or `Zone III.2 → IV.1`
   once you have moved the zones, before and after. That zone lights up in the
   preview and on the photo. Esc or the button again
-  ends it; Ctrl, Cmd and Space still zoom and pan. With twelve borders the
-  zones run 0 to X, Ansel Adams' eleven.
+  ends it; Ctrl, Cmd and Space still zoom and pan. With eleven zones they
+  run 0 to X, as Ansel Adams' do.
 - **The zone bar.** The upper band is the zones as they start, evenly spaced
   from black to white; the lower band is where they end up.
   - **Click a border** to place a marker on it, then **drag** it left or
@@ -29,16 +29,15 @@ A posterized preview shows which parts of the photo sit in which zone.
   - Borders without a marker spread evenly between the ones that have one, so
     one marker in the middle moves every zone around it.
   - **Right-click** a marker to remove it.
-  - **Scroll** over the bar to change the number of zones (4 to 24 borders).
+  - **Scroll** over the bar to change the number of zones (3 to 23).
     Markers keep their place in the count, so going down and back up brings
     them back.
   - Each marker takes the keyboard focus (Tab, or a click): the **arrow
     keys** nudge it (Shift for a bigger step) and **Delete** removes it.
   - The first and last borders, black and white, never move.
-- **Zones** sets the number of zone borders, the same as scrolling over the
-  bar.
+- **Zones** sets the number of zones, the same as scrolling over the bar.
 - **Preferences ▸ Extensions ▸ Zones ▸ Zones to start with** sets the number
-  the Zones slider starts at (10, until you change it) on a photo or mask you
+  the Zones slider starts at (9, until you change it) on a photo or mask you
   haven't used Zones on, and after a reset. Photos and masks you have used it
   on keep the zones they have.
 - **Reset** from the panel's dock header menu.

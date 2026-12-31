@@ -1,10 +1,11 @@
 // The number of zones Zones starts with (Preferences ▸ Zones): it shows on a
 // photo or mask Zones hasn't been used on, and never reaches one it has.
+// Preferences and edits store borders; every number shown is zones, one fewer.
 
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { activate } from "../src/index";
-import { DEFAULT_PARAMS, MAX_SIZE, MIN_SIZE, NO_MARKER, processPixel, type Params } from "../src/model";
+import { DEFAULT_PARAMS, NO_MARKER, processPixel, type Params } from "../src/model";
 import { ZonesPanel } from "../src/Panel";
 import { UNTOUCHED, bagPatch, editParams, qualified, readParams, resetPatch } from "../src/params";
 import { START_SIZE, startSize } from "../src/settings";
@@ -36,17 +37,19 @@ const draw = (rig: ReturnType<typeof fakeApi>) => {
 afterEach(cleanup);
 
 describe("a photo Zones hasn't been used on", () => {
-  it("shows ten zones until the preference is set, as it always has", () => {
-    const slider = draw(open({}));
-    expect(slider().value).toBe(10);
-    expect(slider().defaultValue).toBe(10);
+  it("shows nine zones until the preference is set, the ten borders it always had", () => {
+    const rig = open({});
+    const slider = draw(rig);
+    expect(slider().value).toBe(9);
+    expect(slider().defaultValue).toBe(9);
+    expect(rig.markerStrip("Lightness zones").values).toHaveLength(8);
   });
 
-  it("shows the preferred number, on the slider and on the bar", () => {
+  it("keeps the zones a preference set in 1.4.0 gave, zones 0 to X for its 12, and reads them as eleven", () => {
     const rig = open({}, { [START_SIZE]: 12 });
     const slider = draw(rig);
-    expect(slider().value).toBe(12);
-    expect(slider().defaultValue).toBe(12);
+    expect(slider().value).toBe(11);
+    expect(slider().defaultValue).toBe(11);
     expect(rig.markerStrip("Lightness zones").values).toHaveLength(10);
     expect(rig.params()).toEqual({});
   });
@@ -55,7 +58,7 @@ describe("a photo Zones hasn't been used on", () => {
     const rig = open({});
     const slider = draw(rig);
     act(() => rig.setPref(START_SIZE, 14));
-    expect(slider().value).toBe(14);
+    expect(slider().value).toBe(13);
   });
 
   it("counts lines worked out for the photo as no use", () => {
@@ -70,37 +73,48 @@ describe("a photo Zones hasn't been used on", () => {
     act(() => rig.markerStrip("Lightness zones").onCommit?.());
     expect(rig.params()[qualified("size")]).toBe(12);
     act(() => rig.setPref(START_SIZE, 7));
-    expect(slider().value).toBe(12);
+    expect(slider().value).toBe(11);
+  });
+
+  it("goes back to the preferred number on a double-click, which sets the slider's default", () => {
+    const rig = open({}, { [START_SIZE]: 12 });
+    const slider = draw(rig);
+    act(() => slider().onChange(5));
+    act(() => slider().onChange(slider().defaultValue ?? Number.NaN));
+    expect(slider().value).toBe(11);
+    expect(rig.params()[qualified("size")]).toBe(12);
   });
 
   it("steps the wheel from the preferred number", () => {
     const rig = open({}, { [START_SIZE]: 12 });
-    draw(rig);
+    const slider = draw(rig);
     act(() => rig.markerStrip("Lightness zones").onWheel?.(new WheelEvent("wheel", { deltaY: -1 })));
     expect(rig.params()[qualified("size")]).toBe(13);
+    expect(slider().value).toBe(12);
   });
 });
 
 describe("a photo with zones", () => {
-  it("keeps ten zones where ten were stored, whatever the preference", () => {
+  it("keeps nine zones where ten borders were stored, whatever the preference", () => {
     for (const bag of [saved(bagPatch(lifted)), storedBy130(lifted), storedBy130(DEFAULT_PARAMS)]) {
       const rig = open(bag, { [START_SIZE]: 16 });
       const slider = draw(rig);
-      expect(slider().value).toBe(10);
+      expect(slider().value).toBe(9);
       cleanup();
     }
   });
 
-  it("reads borders stored without a number as ten zones, as they render", () => {
+  it("reads borders stored without a number as nine zones, as they render", () => {
     const { [qualified("size")]: _, ...bag } = storedBy130(lifted);
     expect(editParams(bag, 16)).toEqual(lifted);
   });
 
-  it("keeps a number set and set back to ten", () => {
+  it("keeps a number set and set back to nine", () => {
     const rig = open({}, { [START_SIZE]: 12 });
     const slider = draw(rig);
-    act(() => slider().onChange(10));
-    expect(slider().value).toBe(10);
+    act(() => slider().onChange(9));
+    expect(slider().value).toBe(9);
+    expect(rig.params()[qualified("size")]).toBe(10);
   });
 
   it("renders the same pixels under every preference", () => {
@@ -116,7 +130,7 @@ describe("a photo with zones", () => {
     const rig = open(saved(bagPatch(lifted)), { [START_SIZE]: 12 });
     const slider = draw(rig);
     act(() => rig.panels[0].onReset?.());
-    expect(slider().value).toBe(12);
+    expect(slider().value).toBe(11);
     expect(readParams(rig.params())).toEqual(DEFAULT_PARAMS);
   });
 
@@ -132,7 +146,7 @@ describe("a mask", () => {
   it("starts at the preferred number when Zones is added to it", () => {
     const rig = open({}, { [START_SIZE]: 12 }, "mask-1");
     rig.seedMask();
-    expect(draw(rig)().value).toBe(12);
+    expect(draw(rig)().value).toBe(11);
   });
 
   it("stores the number with its first change and keeps it", () => {
@@ -143,11 +157,11 @@ describe("a mask", () => {
     act(() => rig.setPref(START_SIZE, 7));
     expect(rig.params()[qualified("size")]).toBe(12);
     expect(rig.params()[UNTOUCHED]).toBeUndefined();
-    expect(slider().value).toBe(12);
+    expect(slider().value).toBe(11);
   });
 
-  it("keeps ten where a mask saved before the preference holds ten", () => {
-    expect(draw(open(storedBy130(DEFAULT_PARAMS), { [START_SIZE]: 12 }, "mask-1"))().value).toBe(10);
+  it("keeps nine where a mask saved before the preference holds ten borders", () => {
+    expect(draw(open(storedBy130(DEFAULT_PARAMS), { [START_SIZE]: 12 }, "mask-1"))().value).toBe(9);
   });
 });
 
@@ -165,20 +179,22 @@ describe("the preference", () => {
     const slider = section(rig);
     const panel = draw(rig)();
     const { min, max, step, value } = panel;
-    expect(slider()).toMatchObject({ min, max, step, value, defaultValue: 10 });
-    expect([min, max]).toEqual([MIN_SIZE, MAX_SIZE]);
+    expect(slider()).toMatchObject({ min, max, step, value, defaultValue: 9 });
+    expect([min, max]).toEqual([3, 23]);
     expect(slider().title).toMatch(/keep/);
+    expect(slider().title).not.toMatch(/\d/);
   });
 
-  it("sets what startSize reads", () => {
-    const rig = open({});
+  it("stores borders, as 1.4.0 did, and shows zones", () => {
+    const rig = open({}, { [START_SIZE]: 14 });
     const slider = section(rig);
-    act(() => slider().onChange(12));
+    expect(slider().value).toBe(13);
+    act(() => slider().onChange(11));
     expect(startSize()).toBe(12);
-    expect(slider().value).toBe(12);
+    expect(slider().value).toBe(11);
   });
 
-  it("reads a stored value that can't be a number of zones as ten", () => {
+  it("reads a stored value that can't be a number of borders as ten", () => {
     for (const bad of [3, 25, 7.5, "12", null, Number.NaN]) {
       open({}, { [START_SIZE]: bad });
       expect(startSize()).toBe(10);
