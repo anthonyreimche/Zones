@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { activate } from "../src/index";
 import { DEFAULT_PARAMS, NO_MARKER, processPixel, type Params } from "../src/model";
 import { ZonesPanel } from "../src/Panel";
-import { UNTOUCHED, bagPatch, editParams, qualified, readParams, resetPatch } from "../src/params";
+import { DERIVED_KEYS, UNTOUCHED, bagPatch, editParams, qualified, readParams, resetPatch, stageValues } from "../src/params";
 import { START_SIZE, startSize } from "../src/settings";
 import { React } from "../src/rt";
 import { fakeApi } from "./support/fake-api";
@@ -61,9 +61,9 @@ describe("a photo Zones hasn't been used on", () => {
     expect(slider().value).toBe(13);
   });
 
-  it("counts lines worked out for the photo as no use", () => {
-    const computed = saved(Object.fromEntries(["active", "rzscale", "zoneMap"].map((k) => [`zones.lab.${k}`, bagPatch(DEFAULT_PARAMS)[`zones.lab.${k}`]])));
-    expect(editParams(computed, 12).size).toBe(12);
+  it("counts lines an earlier version stored with the photo as no use", () => {
+    const lines = saved(Object.fromEntries(DERIVED_KEYS.map((k) => [qualified(k), stageValues(DEFAULT_PARAMS)[qualified(k)]])));
+    expect(editParams(lines, 12).size).toBe(12);
   });
 
   it("stores the number with the first border placed, so a later preference leaves it", () => {
@@ -121,7 +121,7 @@ describe("a photo with zones", () => {
     const c = [0.4, 0.42, 0.38];
     const rig = open(storedBy130(lifted), { [START_SIZE]: 20 });
     draw(rig);
-    const rendered = shaderPixel(rig.params(), c);
+    const rendered = shaderPixel(stageValues(readParams(rig.params())), c);
     processPixel(lifted, c).forEach((v, i) => expect(rendered[i]).toBeCloseTo(v, 5));
     expect(rig.stages[0].uniforms.find((u) => u.key === "size")?.default).toBe(10);
   });

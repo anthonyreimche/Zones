@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, MAX_SIZE, NO_MARKER, ZONE_SLOTS, processPixel, type Params } from "../src/model";
-import { MAP_ROWS, PARAM_KEYS, STAGE_ID, ZONE_ROWS, bagPatch, qualified } from "../src/params";
+import { MAP_ROWS, STAGE_ID, STAGE_KEYS, ZONE_ROWS, bagPatch, qualified, stageValues, type StageKey } from "../src/params";
 import { glslLiteral, zonesStage } from "../src/stage";
 import { shaderPixel } from "./support/shader-mirror";
 import { VECTORS, paramsOf } from "./support/vectors";
@@ -38,15 +38,15 @@ describe("zonesStage", () => {
     expect(stage.presetScope).toBe("global");
   });
 
-  it("declares one uniform per param, defaulting to the defaults' bag values", () => {
-    expect(stage.uniforms.map((u) => u.key)).toEqual([...PARAM_KEYS]);
-    const patch = bagPatch(DEFAULT_PARAMS);
-    for (const u of stage.uniforms) expect(u.default).toEqual(patch[qualified(u.key as (typeof PARAM_KEYS)[number])]);
+  it("declares one uniform per key, defaulting to the defaults' values", () => {
+    expect(stage.uniforms.map((u) => u.key)).toEqual([...STAGE_KEYS]);
+    const values = stageValues(DEFAULT_PARAMS);
+    for (const u of stage.uniforms) expect(u.default).toEqual(values[qualified(u.key as StageKey)]);
   });
 
-  it("flags the lines worked out from the borders, so History ignores them", () => {
-    const flagged = stage.uniforms.filter((u) => u.computed).map((u) => u.key);
-    expect(flagged).toEqual(["active", "rzscale", "zoneMap"]);
+  it("has core derive the lines from the borders on every frame, rather than keep them as the photo's own", () => {
+    expect(stage.uniforms.filter((u) => u.derived).map((u) => u.key)).toEqual(["active", "rzscale", "zoneMap"]);
+    expect(stage.uniforms.filter((u) => u.computed)).toEqual([]);
   });
 
   it("lists the number of zones, one fewer than the borders it stores, where History and other tools show it", () => {
@@ -75,7 +75,7 @@ describe("zonesStage", () => {
 
   it("is dormant, left out of the program, while no border holds a marker", () => {
     expect(stage.dormantWhen).toEqual({ active: 0 });
-    expect(bagPatch(DEFAULT_PARAMS)[qualified("active")]).toBe(0);
+    expect(stageValues(DEFAULT_PARAMS)[qualified("active")]).toBe(0);
     expect(glsl).toMatch(/if \(active != 0\)/);
   });
 
@@ -94,7 +94,7 @@ describe("zonesStage", () => {
 
   it("keeps the uniform keys clear of every local name", () => {
     const locals = [...glsl.matchAll(/\b(?:float|int|vec2|vec3|vec4|bool)\s+(\w+)\s*[=;(,)]/g)].map((m) => m[1]);
-    for (const key of PARAM_KEYS) expect(locals).not.toContain(key);
+    for (const key of STAGE_KEYS) expect(locals).not.toContain(key);
   });
 
   it("has a uniform namespace no sibling stage shares", () => {
@@ -118,7 +118,7 @@ describe("the shader's arithmetic, transcribed", () => {
       for (const b of [-0.01, 0.1, 0.6, 1, 1.6]) grid.push([r, g, b]);
 
   it.each(VECTORS.cases.map((c) => [c.name, paramsOf(c)] as const))("%s: matches the model", (_name, p: Params) => {
-    const bag = bagPatch(p);
+    const bag = stageValues(p);
     let worst = 0;
     for (const c of grid) {
       const want = processPixel(p, c);
@@ -129,7 +129,7 @@ describe("the shader's arithmetic, transcribed", () => {
   });
 
   it("passes the pixel through while idle", () => {
-    const bag = bagPatch(DEFAULT_PARAMS);
+    const bag = stageValues(DEFAULT_PARAMS);
     expect(shaderPixel(bag, [0.3, 1.2, -0.1])).toEqual([0.3, 1.2, -0.1]);
   });
 
@@ -137,24 +137,48 @@ describe("the shader's arithmetic, transcribed", () => {
     const zones = [...DEFAULT_PARAMS.zones];
     zones[5] = 0.7;
     const p = { size: 8, zones };
-    expect(shaderPixel(bagPatch(p), [0.4, 0.4, 0.4])).toEqual(shaderPixel(bagPatch({ ...p, zones: zones.map((v, k) => (k >= 7 ? NO_MARKER : v)) }), [0.4, 0.4, 0.4]));
+    expect(shaderPixel(stageValues(p), [0.4, 0.4, 0.4])).toEqual(shaderPixel(stageValues({ ...p, zones: zones.map((v, k) => (k >= 7 ? NO_MARKER : v)) }), [0.4, 0.4, 0.4]));
   });
 });
 
-describe("computed values for a photo never opened in Develop", () => {
-  it("works the switch, scale and lines out from the size and borders alone", async () => {
-    const zones = [...DEFAULT_PARAMS.zones];
-    zones[1] = 0.5;
-    const p: Params = { ...DEFAULT_PARAMS, zones };
-    const full = bagPatch(p);
-    const paramBag = { [qualified("size")]: full[qualified("size")], [qualified("zones")]: full[qualified("zones")] };
-    const input = { photo: {} as never, paramBag, sourceSize: { width: 1, height: 1 }, readSourceSample: async () => null };
-    expect(await stage.computeUniforms?.(input)).toEqual({
-      active: full[qualified("active")],
-      rzscale: full[qualified("rzscale")],
-      zoneMap: full[qualified("zoneMap")],
-    });
-    expect(full[qualified("active")]).toBe(1);
-    expect(await stage.computeUniforms?.({ ...input, paramBag: {} })).toMatchObject({ active: 0 });
+describe("what a frame of an edit draws", () => {
+  const edit = (border: number, at: number): Params => ({
+    ...DEFAULT_PARAMS,
+    zones: DEFAULT_PARAMS.zones.map((z, k) => (k === border ? at : z)),
+  });
+
+  /** As core binds the stage: the bag's value or the default, the derived ones
+   *  worked out from those. */
+  function bound(bag: Readonly<Record<string, unknown>>): Record<string, unknown> {
+    const values = Object.fromEntries(
+      stage.uniforms.filter((u) => !u.derived).map((u) => [u.key, (bag[qualified(u.key as StageKey)] ?? u.default) as number | number[]]),
+    );
+    return Object.fromEntries(Object.entries({ ...values, ...stage.deriveUniforms?.(values) }).map(([k, v]) => [qualified(k as StageKey), v]));
+  }
+
+  /** Core's undo: the step's bag, over the values it was told the photo owns. */
+  function undoTo(step: Readonly<Record<string, unknown>>, live: Readonly<Record<string, unknown>>): Record<string, unknown> {
+    const owned = stage.uniforms.filter((u) => u.computed).map((u) => qualified(u.key as StageKey));
+    return { ...Object.fromEntries(Object.entries(live).filter(([k]) => owned.includes(k))), ...step };
+  }
+
+  it("is the edit's lines, from the number of zones and the borders alone", () => {
+    const p = edit(1, 0.5);
+    expect(bound(bagPatch(p))).toEqual(stageValues(p));
+    expect(bound(bagPatch(p))[qualified("active")]).toBe(1);
+  });
+
+  it("is the photo as it was once undo takes the last marker away", () => {
+    const grey = [0.4, 0.4, 0.4];
+    const first = bagPatch(edit(3, 0.2));
+    const second = bagPatch({ ...edit(3, 0.2), zones: edit(3, 0.2).zones.map((z, k) => (k === 6 ? 0.8 : z)) });
+    const one = undoTo(first, second);
+    expect(shaderPixel(bound(one), grey)).toEqual(shaderPixel(stageValues(edit(3, 0.2)), grey));
+    expect(shaderPixel(bound(undoTo({}, one)), grey)).toEqual(grey);
+  });
+
+  it("is the pasted edit's over another one's lines, and ignores the lines an older edit stored", () => {
+    const pasted = { ...stageValues(edit(3, 0.2)), ...bagPatch(edit(6, 0.8)) };
+    expect(bound(pasted)).toEqual(stageValues(edit(6, 0.8)));
   });
 });

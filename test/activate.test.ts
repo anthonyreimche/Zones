@@ -8,7 +8,7 @@ import pkg from "../package.json";
 import { PANEL_ID, activate, deactivate } from "../src/index";
 import { ZonesPanel } from "../src/Panel";
 import { DEFAULT_PARAMS } from "../src/model";
-import { EXT_ID, PARAM_KEYS, STAGE_ID, UNTOUCHED, bagPatch, qualified } from "../src/params";
+import { EXT_ID, PARAM_KEYS, STAGE_ID, UNTOUCHED, bagPatch, qualified, readParams } from "../src/params";
 import { VIEW_STAGE_ID } from "../src/view";
 import { fakeApi } from "./support/fake-api";
 
@@ -46,7 +46,7 @@ describe("activate", () => {
     activate(rig.api);
     rig.panels[0].onReset?.();
     expect(rig.params()[qualified("size")]).toBe(10);
-    expect(rig.params()[qualified("active")]).toBe(0);
+    expect(readParams(rig.params())).toEqual(DEFAULT_PARAMS);
     expect(rig.commits).toEqual(["Zones reset"]);
   });
 
@@ -60,9 +60,9 @@ describe("activate", () => {
 });
 
 describe("the manifest", () => {
-  it("is version 1.4.1 in both files, GPL-3.0-or-later, from its own repository", () => {
-    expect(manifest.version).toBe("1.4.2");
-    expect(pkg.version).toBe("1.4.2");
+  it("has one version in both files, GPL-3.0-or-later, from its own repository", () => {
+    expect(manifest.version).toBe("1.4.3");
+    expect(pkg.version).toBe("1.4.3");
     expect(manifest.license).toBe("GPL-3.0-or-later");
     expect(pkg.license).toBe("GPL-3.0-or-later");
     expect(manifest.repository).toBe("anthonyreimche/Zones");

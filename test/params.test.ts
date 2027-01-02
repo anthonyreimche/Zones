@@ -1,20 +1,26 @@
-// The bag contract: the params and the derived uniforms the shader reads,
-// always written together.
+// The bag contract: an edit writes the params alone; the lines the shader reads
+// follow from them.
 
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PARAMS, MAX_ZONES, NO_MARKER, ZONE_SLOTS, mapping, type Params } from "../src/model";
-import { EXT_ID, MAP_ROWS, PARAM_KEYS, STAGE_ID, UNTOUCHED, ZONE_ROWS, bagPatch, qualified, readParams, resetPatch } from "../src/params";
+import { EXT_ID, MAP_ROWS, PARAM_KEYS, STAGE_ID, UNTOUCHED, ZONE_ROWS, bagPatch, qualified, readParams, resetPatch, stageValues } from "../src/params";
 
 const lifted: Params = { size: 10, zones: DEFAULT_PARAMS.zones.map((v, k) => (k === 5 ? 0.65 : v)) };
 
 describe("bagPatch", () => {
-  it("writes every key under the stage's id", () => {
+  it("writes the params under the stage's id, and none of the lines worked out from them", () => {
     expect(STAGE_ID).toBe(`${EXT_ID}.lab`);
     expect(Object.keys(bagPatch(lifted)).sort()).toEqual([...PARAM_KEYS.map(qualified), UNTOUCHED].sort());
   });
 
-  it("writes the params and commit_params' precomputed lines", () => {
-    const bag = bagPatch(lifted);
+  it("resets to the defaults", () => {
+    expect(resetPatch()).toEqual({ ...bagPatch(DEFAULT_PARAMS), [UNTOUCHED]: true });
+  });
+});
+
+describe("stageValues", () => {
+  it("holds the params and commit_params' precomputed lines", () => {
+    const bag = stageValues(lifted);
     const m = mapping(lifted);
     expect(bag[qualified("size")]).toBe(10);
     const zones = bag[qualified("zones")];
@@ -31,14 +37,10 @@ describe("bagPatch", () => {
   });
 
   it("marks the stage active only while an interior border holds a marker", () => {
-    expect(bagPatch(DEFAULT_PARAMS)[qualified("active")]).toBe(0);
-    expect(bagPatch(lifted)[qualified("active")]).toBe(1);
+    expect(stageValues(DEFAULT_PARAMS)[qualified("active")]).toBe(0);
+    expect(stageValues(lifted)[qualified("active")]).toBe(1);
     const endsOnly = { size: 10, zones: DEFAULT_PARAMS.zones.map((v, k) => (k === 0 || k === 9 || k === 14 ? 0.5 : v)) };
-    expect(bagPatch(endsOnly)[qualified("active")]).toBe(0);
-  });
-
-  it("resets to the defaults", () => {
-    expect(resetPatch()).toEqual({ ...bagPatch(DEFAULT_PARAMS), [UNTOUCHED]: true });
+    expect(stageValues(endsOnly)[qualified("active")]).toBe(0);
   });
 });
 

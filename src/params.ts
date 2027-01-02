@@ -1,12 +1,12 @@
-// The param-bag contract: the zone system's params under the stage's
-// qualified keys, beside the lines commit_params derives from them, which are
-// what the shader reads. `active` is 0 while no interior border holds a
-// marker, which lets the renderer leave the stage out of the program.
+// The param-bag contract: an edit writes the zone system's params under the
+// stage's qualified keys. The lines commit_params derives from them, which are
+// what the shader reads, aren't written: the stage has them worked out from
+// the params on every frame, so an undo, a paste or a mask can't leave lines
+// behind that belong to other markers. `active` is 0 while no interior border
+// holds a marker, which lets the renderer leave the stage out of the program.
 //
-// The derived values are never read back; every writer goes through
-// bagPatch, so presets, copy and paste and masks carry lines that match the
-// markers beside them. A value of the wrong type or out of range reads as its
-// default, key by key, as the GPU binds it.
+// A value of the wrong type or out of range reads as its default, key by key,
+// as the GPU binds it.
 //
 // The number of zones a photo or mask starts with is a preference
 // (settings.tsx), which only editParams applies. The registered default stays
@@ -27,10 +27,13 @@ import {
 export const EXT_ID = "zones";
 export const STAGE_ID = `${EXT_ID}.lab`;
 
-export const PARAM_KEYS = ["size", "zones", "active", "rzscale", "zoneMap"] as const;
-export type ParamKey = (typeof PARAM_KEYS)[number];
+export const PARAM_KEYS = ["size", "zones"] as const;
+export const DERIVED_KEYS = ["active", "rzscale", "zoneMap"] as const;
+/** Every uniform of the stage. */
+export const STAGE_KEYS = [...PARAM_KEYS, ...DERIVED_KEYS] as const;
+export type StageKey = (typeof STAGE_KEYS)[number];
 
-export const qualified = (key: ParamKey): string => `${STAGE_ID}.${key}`;
+export const qualified = (key: StageKey): string => `${STAGE_ID}.${key}`;
 
 /** True in a scope Zones was only added to or reset in, so far. Core writes it
  *  into a mask with the other defaults; the first edit clears it. A photo or
@@ -56,11 +59,15 @@ export function zoneMapArray(p: Params): number[] {
 const zoneArray = (p: Params): number[] =>
   Array.from({ length: 4 * ZONE_ROWS }, (_, k) => (k < ZONE_SLOTS ? p.zones[k] : NO_MARKER));
 
+const paramValues = (p: Params): Record<string, BagValue> => ({
+  [qualified("size")]: p.size,
+  [qualified("zones")]: zoneArray(p),
+});
+
 /** The params with the lines the shader reads. */
-export function bagValues(p: Params): Record<string, BagValue> {
+export function stageValues(p: Params): Record<string, BagValue> {
   return {
-    [qualified("size")]: p.size,
-    [qualified("zones")]: zoneArray(p),
+    ...paramValues(p),
     [qualified("active")]: isIdle(p) ? 0 : 1,
     [qualified("rzscale")]: mapping(p).rzscale,
     [qualified("zoneMap")]: zoneMapArray(p),
@@ -96,6 +103,6 @@ export function editParams(bag: Readonly<Record<string, unknown>>, start: number
 }
 
 /** What an edit writes. */
-export const bagPatch = (p: Params): Record<string, unknown> => ({ ...bagValues(p), [UNTOUCHED]: undefined });
+export const bagPatch = (p: Params): Record<string, unknown> => ({ ...paramValues(p), [UNTOUCHED]: undefined });
 
-export const resetPatch = (): Record<string, BagValue | true> => ({ ...bagValues(DEFAULT_PARAMS), [UNTOUCHED]: true });
+export const resetPatch = (): Record<string, BagValue | true> => ({ ...paramValues(DEFAULT_PARAMS), [UNTOUCHED]: true });

@@ -18,6 +18,7 @@ import { CURRENT_PROCESS_VERSION } from "@/catalog/process-version";
 import { defaultMaskAdjustments, type Mask, type MaskComponent } from "@/catalog/types";
 import { checkStageContract } from "@/extensions/stage-validation";
 import type { ProcessingStageContribution } from "@/extensions/types";
+import { derivedUniformEntries } from "@/rendering/stage-derived-uniforms";
 import {
   OPEN_PROBE,
   builtinStages,
@@ -75,7 +76,7 @@ function render(bags: Record<string, Record<string, unknown>>, stages: Processin
     renderer.setImage(SCENE);
     renderer.setParams(identityParams({ processVersion: CURRENT_PROCESS_VERSION, masks }));
     for (const [name, bag] of Object.entries(bags)) {
-      renderer.setContributedParams(bag);
+      renderer.setContributedParams({ ...bag, ...derivedUniformEntries(stages, masks, bag) });
       const frame = renderer.readFloatFrame("pre-output", Infinity, AS_DRAWN);
       if (!frame) throw new Error(`no frame for ${name}`);
       frames[name] = frame.data;

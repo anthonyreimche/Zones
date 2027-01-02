@@ -12,7 +12,7 @@
 // same way. Version 1 photos hand `c` clipped, which the same path reads as
 // it is.
 //
-// The zone lines depend on the params alone: bagValues solves them on the CPU
+// The zone lines depend on the params alone: stageValues solves them on the CPU
 // in single precision, as commit_params does, and the shader only looks its
 // zone up. While no border holds a marker `active` is 0: the renderer leaves
 // the stage out, and where it is in the program (a mask's copy, a build
@@ -20,7 +20,7 @@
 // no-op. Every constant is formatted from the model's numbers, so the shader
 // and the CPU reference cannot drift.
 
-import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { ProcessingStageContribution, UniformDeclaration, UniformValue } from "./safelight";
 import {
   D50_WHITE,
   DEFAULT_PARAMS,
@@ -33,7 +33,7 @@ import {
   XYZ_D50_TO_SRGB,
   zonesOf,
 } from "./model";
-import { MAP_ROWS, PARAM_KEYS, STAGE_ID, UNTOUCHED, ZONE_ROWS, bagValues, qualified, readParams, type ParamKey } from "./params";
+import { DERIVED_KEYS, MAP_ROWS, PARAM_KEYS, STAGE_ID, STAGE_KEYS, UNTOUCHED, ZONE_ROWS, qualified, readParams, stageValues, type StageKey } from "./params";
 
 /** A GLSL float literal at full single precision, always with a decimal point
  *  (GLSL ES never promotes an integer literal to float). */
@@ -107,15 +107,15 @@ const INLINE = `
 
 type Scalar = Required<Pick<UniformDeclaration, "range">> & Pick<UniformDeclaration, "glslType" | "display">;
 
-const SCALARS: Partial<Record<ParamKey, Scalar>> = {
+const SCALARS: Partial<Record<StageKey, Scalar>> = {
   size: { glslType: "int", range: { min: MIN_SIZE, max: MAX_SIZE, step: 1 }, display: { offset: zonesOf(0) } },
   active: { glslType: "int", range: { min: 0, max: 1, step: 1 } },
   rzscale: { glslType: "float", range: { min: 0, max: 1 } },
 };
 
-const DERIVED_KEYS: readonly ParamKey[] = ["active", "rzscale", "zoneMap"];
+const isDerived = (key: StageKey): boolean => DERIVED_KEYS.some((k) => k === key);
 
-const LABELS: Record<ParamKey, string> = {
+const LABELS: Record<StageKey, string> = {
   size: "zones",
   zones: "zone borders",
   active: "active",
@@ -124,15 +124,21 @@ const LABELS: Record<ParamKey, string> = {
 };
 
 function uniforms(): UniformDeclaration[] {
-  const defaults = bagValues(DEFAULT_PARAMS);
-  return PARAM_KEYS.map((key): UniformDeclaration => {
+  const defaults = stageValues(DEFAULT_PARAMS);
+  return STAGE_KEYS.map((key): UniformDeclaration => {
     const value = defaults[qualified(key)];
     const label = LABELS[key];
-    const computed = DERIVED_KEYS.includes(key);
+    const derived = isDerived(key);
     const scalar = SCALARS[key];
-    if (scalar) return { key, ...scalar, default: value, label, ...(computed && { computed }) };
-    return { key, glslType: "vec4", length: key === "zones" ? ZONE_ROWS : MAP_ROWS, default: value, label, ...(computed && { computed }) };
+    if (scalar) return { key, ...scalar, default: value, label, ...(derived && { derived }) };
+    return { key, glslType: "vec4", length: key === "zones" ? ZONE_ROWS : MAP_ROWS, default: value, label, ...(derived && { derived }) };
   });
+}
+
+function deriveUniforms(values: Readonly<Record<string, UniformValue>>): Record<string, UniformValue> {
+  const p = readParams(Object.fromEntries(PARAM_KEYS.map((key) => [qualified(key), values[key]])));
+  const all = stageValues(p);
+  return Object.fromEntries(DERIVED_KEYS.map((key) => [key, all[qualified(key)]]));
 }
 
 export function zonesStage(): ProcessingStageContribution {
@@ -151,10 +157,7 @@ export function zonesStage(): ProcessingStageContribution {
     // A mask's copy runs at the defaults until one of its borders gets a
     // marker, so the gate keeps an untouched mask bit-exact too.
     mask: { maskable: true },
-    computeUniforms: ({ paramBag }) => {
-      const patch = bagValues(readParams(paramBag));
-      return Object.fromEntries(DERIVED_KEYS.map((key) => [key, patch[qualified(key)]])) as Record<string, number | number[]>;
-    },
+    deriveUniforms,
     dormantWhen: { active: 0 },
     after: ["tone-levels.levels"],
   };
