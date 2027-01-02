@@ -7,6 +7,8 @@ zone's tones are then spread in a straight line over its new range: raise a
 border and the tones below it get brighter, lower it and they get darker.
 A posterized preview shows which parts of the photo sit in which zone.
 
+![Two borders on the zone bar are dragged apart, so the darkest parts of a black-and-white seascape go deeper and its sky and waves get lighter.](media/clip-borders.webp)
+
 ## Using it
 
 - **The preview** shows the photo's lightness, softened and cut into its

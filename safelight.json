@@ -1,9 +1,14 @@
 {
   "id": "zones",
   "name": "Zones",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "The zone system: lightness split into zones whose borders you move, each zone's tones remapped in a straight line onto its new range, with a posterized preview of the zones.",
   "icon": "https://cdn.jsdelivr.net/gh/anthonyreimche/Zones@main/media/icon-2.jpg",
+  "screenshots": [
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/Zones@main/media/still.webp",
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/Zones@main/media/clip-borders.webp",
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/Zones@main/media/panel.webp"
+  ],
   "author": "Anthony Reimche",
   "main": "dist/index.js",
   "license": "GPL-3.0-or-later",
